@@ -1288,7 +1288,9 @@ function getAdminByCredentials_(adminId, adminName, pin) {
     return null;
   }
 
-  return getRowsAsObjects_(getSheet_(SHEETS.adminUsers)).find((admin) => {
+  const throttleKeys = [normalizedId, normalizedName];
+  assertLoginNotLocked_("admin", throttleKeys);
+  const match = getRowsAsObjects_(getSheet_(SHEETS.adminUsers)).find((admin) => {
     const identityMatches =
       (normalizedId && normalizeText_(admin.admin_id) === normalizedId) ||
       (normalizedName && normalizeText_(admin.nama_admin) === normalizedName);
@@ -1296,6 +1298,8 @@ function getAdminByCredentials_(adminId, adminName, pin) {
       isActive_(admin.status) &&
       String(admin.pin === undefined || admin.pin === null ? "" : admin.pin).trim() === normalizedPin;
   }) || null;
+  recordLoginResult_("admin", throttleKeys, Boolean(match));
+  return match;
 }
 
 function getOutingTypes() {
@@ -5358,12 +5362,18 @@ function getRowsAsObjects_(sheet) {
     });
 }
 
+// Teks yang bermula seperti formula disimpan sebagai teks biasa.
+function toSafeCellValue_(value) {
+  if (typeof value !== "string") return value;
+  return /^\s*(?:[=@]|[+\-](?!\d+$))/.test(value) ? "'" + value : value;
+}
+
 function appendObjectRow_(sheet, headers, object) {
   ensureHeaders_(sheet, headers);
   const actualHeaders = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1))
     .getValues()[0]
     .map((header) => String(header).trim());
-  const row = actualHeaders.map((header) => object[header] !== undefined ? object[header] : "");
+  const row = actualHeaders.map((header) => object[header] !== undefined ? toSafeCellValue_(object[header]) : "");
   sheet.appendRow(row);
 }
 
@@ -5410,7 +5420,7 @@ function updateRowByHeaders_(sheet, rowNumber, updates) {
       if (updates[key] === "") {
         range.clearContent();
       } else {
-        range.setValue(updates[key]);
+        range.setValue(toSafeCellValue_(updates[key]));
       }
     }
   });
@@ -7193,11 +7203,15 @@ function assertLiInstitutionCanDeactivateV240_(institutionCode, studentRows, gro
 }
 
 function findActiveStudent_(studentId, noMatrik) {
-  return getRowsAsObjects_(getSheet_(SHEETS.students)).find((student) => (
+  const throttleKeys = [normalizeText_(studentId)];
+  assertLoginNotLocked_("student", throttleKeys);
+  const match = getRowsAsObjects_(getSheet_(SHEETS.students)).find((student) => (
     normalizeText_(student.student_id) === normalizeText_(studentId) &&
     normalizeText_(student.no_matrik) === normalizeText_(noMatrik) &&
     isActive_(student.status)
   ));
+  if (studentId && noMatrik) recordLoginResult_("student", throttleKeys, Boolean(match));
+  return match;
 }
 
 function findStudentByIdAndMatric_(studentId, noMatrik) {
@@ -7205,6 +7219,43 @@ function findStudentByIdAndMatric_(studentId, noMatrik) {
     normalizeText_(student.student_id) === normalizeText_(studentId) &&
     normalizeText_(student.no_matrik) === normalizeText_(noMatrik)
   ));
+}
+
+// Had cubaan login: 10 kali gagal bagi satu akaun = sekat 15 minit.
+// CacheService tiada dianggap tiada had, supaya login tidak rosak.
+const LOGIN_MAX_FAILURES = 10;
+const LOGIN_LOCK_SECONDS = 15 * 60;
+
+function loginFailureCacheKey_(role, identity) {
+  return ("eouting:login-fail:" + role + ":" + identity).slice(0, 240);
+}
+
+function assertLoginNotLocked_(role, identities) {
+  let locked = false;
+  try {
+    const cache = CacheService.getScriptCache();
+    locked = identities.filter(Boolean).some((identity) =>
+      Number(cache.get(loginFailureCacheKey_(role, identity)) || 0) >= LOGIN_MAX_FAILURES);
+  } catch (error) {
+    return;
+  }
+  if (locked) throw new Error("Terlalu banyak cubaan gagal. Sila cuba lagi selepas 15 minit.");
+}
+
+function recordLoginResult_(role, identities, success) {
+  try {
+    const cache = CacheService.getScriptCache();
+    identities.filter(Boolean).forEach((identity) => {
+      const key = loginFailureCacheKey_(role, identity);
+      if (success) {
+        cache.remove(key);
+      } else {
+        cache.put(key, String(Number(cache.get(key) || 0) + 1), LOGIN_LOCK_SECONDS);
+      }
+    });
+  } catch (error) {
+    // Had cubaan ialah lapisan tambahan sahaja.
+  }
 }
 
 function findActiveWarden_(wardenName, pin) {
@@ -7215,11 +7266,14 @@ function findActiveWarden_(wardenName, pin) {
     return null;
   }
 
-  return getRowsAsObjects_(getSheet_(SHEETS.wardens)).find((warden) => (
+  assertLoginNotLocked_("warden", [normalizedName]);
+  const match = getRowsAsObjects_(getSheet_(SHEETS.wardens)).find((warden) => (
     normalizeText_(warden.nama_warden) === normalizedName &&
     isActive_(warden.status) &&
     String(warden.pin === undefined || warden.pin === null ? "" : warden.pin).trim() === normalizedPin
   ));
+  recordLoginResult_("warden", [normalizedName], Boolean(match));
+  return match;
 }
 
 function findActiveGuard_(guardName, pin) {
@@ -7230,11 +7284,14 @@ function findActiveGuard_(guardName, pin) {
     return null;
   }
 
-  return getRowsAsObjects_(getSheet_(SHEETS.guards)).find((guard) => (
+  assertLoginNotLocked_("guard", [normalizedName]);
+  const match = getRowsAsObjects_(getSheet_(SHEETS.guards)).find((guard) => (
     normalizeText_(guard.nama_guard) === normalizedName &&
     isActive_(guard.status) &&
     String(guard.pin === undefined || guard.pin === null ? "" : guard.pin).trim() === normalizedPin
   ));
+  recordLoginResult_("guard", [normalizedName], Boolean(match));
+  return match;
 }
 
 function isActive_(status) {
