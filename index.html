@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="assets/pwa-logo.png">
-    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r21">
+    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r22">
   </head>
   <body>
     <header class="app-header">
@@ -673,10 +673,13 @@
               <nav class="admin-student-subtabs" role="tablist" aria-label="Tetapan Pelajar">
                 <button class="admin-student-subtab active" id="adminStudentPeopleSubtab" type="button" role="tab"
                   aria-selected="true" aria-controls="adminStudentPeoplePanel">Pelajar</button>
+                <details class="admin-student-advanced">
+                <summary>Tetapan Lanjutan</summary>
                 <button class="admin-student-subtab" id="adminStudentGroupsSubtab" type="button" role="tab"
                   aria-selected="false" aria-controls="adminStudentGroupsPanel">Kumpulan</button>
                 <button class="admin-student-subtab" id="adminLiInstitutionsSubtab" type="button" role="tab"
                   aria-selected="false" aria-controls="adminLiInstitutionsPanel">Institusi LI</button>
+                </details>
               </nav>
             </div>
 
@@ -705,7 +708,7 @@
               <label>Status
                 <select id="adminStudentStatusFilter">
                   <option value="">Semua</option>
-                  <option value="AKTIF">Aktif</option>
+                  <option value="AKTIF" selected>Aktif</option>
                   <option value="TIDAK AKTIF">Tidak Aktif</option>
                 </select>
               </label>
@@ -957,6 +960,6 @@
       </div>
     </div>
 
-    <script src="assets/app.js?v=2.4.0-r21"></script>
+    <script src="assets/app.js?v=2.4.0-r22"></script>
   </body>
 </html>
