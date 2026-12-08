@@ -98,5 +98,5 @@ test("existing service worker bypasses cross-origin proxy requests without cache
   vm.runInContext(extract(sw,"isApiRequest_"),context);
   assert.equal(context.isApiRequest_(new URL("https://proxy.test/api/gas?action=health")),true);
   assert.equal(context.isApiRequest_(new URL("https://itumelaka.github.io/eouting/assets/app.js")),false);
-  assert.match(sw,/eouting-cache-v2\.4\.0-r21/);
+  assert.match(sw,/eouting-cache-v2\.4\.0-r22/);
 });
