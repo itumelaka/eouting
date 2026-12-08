@@ -375,7 +375,7 @@ function isCachedStudentLoginDirectoryV240_(value) {
 }
 
 function isCachedWardenDirectory_(value) {
-  const fields = ["warden_id", "nama_warden", "staffRole", "email", "no_tel", "status", "catatan"];
+  const fields = ["warden_id", "nama_warden", "staffRole", "status"];
   return Array.isArray(value) && value.every((row) => hasOnlyCachedFields_(row, fields, fields));
 }
 
@@ -1170,10 +1170,7 @@ function getWardens() {
         warden_id: row.warden_id || "",
         nama_warden: row.nama_warden || "",
         staffRole: deriveWardenStaffRole(row),
-        email: row.email || "",
-        no_tel: row.no_tel || "",
-        status: row.status || "",
-        catatan: row.catatan || ""
+        status: row.status || ""
       }));
   });
 }

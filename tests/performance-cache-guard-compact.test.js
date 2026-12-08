@@ -103,15 +103,12 @@ test("Warden and Guard safe directories use independent 900-second caches", () =
     warden_id: "W1",
     nama_warden: "Pn HEP",
     staffRole: "WARDEN",
-    email: "w@example.test",
-    no_tel: "1",
-    status: "Aktif",
-    catatan: "HEP"
+    status: "Aktif"
   }]);
   assert.deepEqual(json(guards), [{ nama_guard: "En Guard" }]);
   assert.equal(reads(), 2);
   assert.equal(cache.lastPut.ttl, 900);
-  assert.doesNotMatch(JSON.stringify(wardens), /pin|password|credential/i);
+  assert.doesNotMatch(JSON.stringify(wardens), /pin|password|credential|email|no_tel|catatan|example\.test/i);
   assert.doesNotMatch(JSON.stringify([...cache.values.values()]), /1111|2222|"pin"|password|credential|guard_id/i);
 });
 
