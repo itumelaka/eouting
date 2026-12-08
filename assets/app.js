@@ -2440,21 +2440,18 @@ function adminStudentCardV200(student) {
     : "";
   const contact = [student.email, student.no_tel].filter(Boolean).map(escapeHtml).join(" · ") || "Tiada maklumat hubungan";
   return `
-    <article class="admin-student-card ${isActive ? "is-active" : "is-inactive"}">
-      <div class="admin-student-card-heading">
+    <details class="admin-student-card ${isActive ? "is-active" : "is-inactive"}">
+      <summary class="admin-student-card-heading">
         <div class="admin-student-identity">
           ${profilePhotoMarkup(student.student_id, student.nama, "profile-photo-thumbnail", [student.kelas, student.student_id].filter(Boolean).join(" · "))}
           <div>
-            <div class="admin-student-code-row">
-              <span class="admin-student-id">${escapeHtml(student.student_id)}</span>
-              ${liBadge}
-            </div>
             <h4>${escapeHtml(student.nama)}</h4>
-            <p>${escapeHtml(student.no_matrik)} · ${escapeHtml(getAdminStudentGroupV240(student.kelas)?.display_name || student.kelas || "-")} · ${escapeHtml(student.jantina || "-")}</p>
+            <p>${escapeHtml(getAdminStudentGroupV240(student.kelas)?.display_name || student.kelas || "-")} · ${escapeHtml(student.no_matrik)}</p>
           </div>
         </div>
         <span class="clay-status-badge ${isActive ? "is-active" : "is-inactive"}">${isActive ? "Aktif" : "Tidak Aktif"}</span>
-      </div>
+      </summary>
+      <p class="admin-student-code-row"><span class="admin-student-id">${escapeHtml(student.student_id)}</span>${liBadge} ${escapeHtml(student.jantina || "-")}</p>
       <p class="admin-student-contact">${contact}${student.institution_code ? ` · Institusi: ${escapeHtml(adminLiInstitutionsV240.find((item) => item.institution_code === student.institution_code)?.display_name || student.institution_code)}` : ""}</p>
       ${student.catatan ? `<p class="admin-student-note">${escapeHtml(student.catatan)}</p>` : ""}
       <div class="admin-student-actions">
@@ -2465,7 +2462,7 @@ function adminStudentCardV200(student) {
           ${isActive ? "Nyahaktif" : "Aktifkan"}
         </button>
       </div>
-    </article>`;
+    </details>`;
 }
 
 function handleAdminStudentListActionV200(event) {
@@ -7773,6 +7770,7 @@ function setupStatsFilters() {
     els.statsMonthSelect.innerHTML = monthNames
       .map((month, index) => `<option value="${index + 1}">${month}</option>`)
       .join("");
+    els.statsMonthSelect.value = String(currentMonth);
     els.statsMonthSelect.dataset.ready = "true";
   }
 
@@ -7782,11 +7780,10 @@ function setupStatsFilters() {
       years.push(year);
     }
     els.statsYearSelect.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join("");
+    els.statsYearSelect.value = String(currentYear);
     els.statsYearSelect.dataset.ready = "true";
   }
 
-  els.statsMonthSelect.value = els.statsMonthSelect.value || String(currentMonth);
-  els.statsYearSelect.value = els.statsYearSelect.value || String(currentYear);
   populateStatsClassFilter();
 }
 

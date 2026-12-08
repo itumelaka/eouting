@@ -8846,3 +8846,14 @@ body:has(#accessScreen:not(.hidden)) #publicMonitoringPanel #monitorLastUpdated 
 .trace-metadata{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .trace-metadata p{margin:0}
 #adminTraceReport table{width:100%;border-collapse:collapse}#adminTraceReport th,#adminTraceReport td{padding:6px;border:1px solid #bbb;overflow-wrap:anywhere}
+
+/* Tetapan Pelajar: kad boleh lipat + Tetapan Lanjutan */
+.admin-student-list { align-items: start; }
+details.admin-student-card { padding: 12px 14px; }
+summary.admin-student-card-heading { align-items: center; cursor: pointer; list-style: none; }
+summary.admin-student-card-heading::-webkit-details-marker { display: none; }
+details.admin-student-card[open] > summary { margin-bottom: 10px; }
+details.admin-student-card summary h4 { margin: 0 0 2px; }
+body:has(#admin.admin-dashboard.active) #admin .admin-student-subtabs { align-items: start; display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-student-advanced summary { cursor: pointer; padding: 10px 12px; }
+.admin-student-advanced[open] .admin-student-subtab { margin: 4px 4px 0 0; }
