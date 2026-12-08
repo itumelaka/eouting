@@ -79,11 +79,11 @@ test("nearby Public Monitoring heading, helper and timestamp use readable dark-s
 });
 
 test("r21 cache identifiers are consistent and display version remains v2.4.0", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r21/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r21/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r21/);
-  assert.match(worker, /assets\/style\.css\?v=2\.4\.0-r21/);
-  assert.match(worker, /assets\/app\.js\?v=2\.4\.0-r21/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r22/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r22/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r22/);
+  assert.match(worker, /assets\/style\.css\?v=2\.4\.0-r22/);
+  assert.match(worker, /assets\/app\.js\?v=2\.4\.0-r22/);
   assert.match(html, /eOuting ITU • v2\.4\.0/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r20/);
 });

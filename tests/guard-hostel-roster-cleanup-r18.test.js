@@ -57,8 +57,8 @@ test("Guard automatic refresh remains 30 seconds under the r21 presentation cach
   const autoRefresh = sourceBetween("function startGuardAutoRefresh", "function stopGuardAutoRefresh");
   assert.match(autoRefresh, /refreshGuardRecords\("auto"\)/);
   assert.match(autoRefresh, /30000/);
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r21/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r21/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r21/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r22/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r22/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r22/);
   assert.match(app, /const APP_VERSION = "2\.4\.0"/);
 });
