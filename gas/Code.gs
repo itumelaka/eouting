@@ -7858,7 +7858,7 @@ const LI_LUAR_HEADERS = [
 ];
 // Titik parking motor dalam pagar ITU. Check Out / Check In mesti dalam radius ini.
 const LI_LUAR_ITU_POINT = { lat: 2.3838333, lng: 102.0891111 };
-const LI_LUAR_RADIUS_M = 80;
+const LI_LUAR_RADIUS_M = 100;
 const LI_LUAR_MAX_ACCURACY_M = 100;
 
 function readLiLuarGps_(payload) {

@@ -47,7 +47,7 @@
   }
 
   const ITU_POINT = { lat: 2.3838333, lng: 102.0891111 };
-  const RADIUS_M = 80;
+  const RADIUS_M = 100;
   const MAX_ACCURACY_M = 100;
 
   function distanceM(a, b) {
