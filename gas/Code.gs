@@ -7853,8 +7853,41 @@ const LI_LUAR_SHEET = "LI_LUAR_LOG";
 const LI_LUAR_HEADERS = [
   "log_id", "tarikh", "student_id", "no_matrik", "nama", "kelas", "tempat_li", "status",
   "masa_keluar", "selfie_keluar_id", "masa_sampai_li", "selfie_sampai_li_id",
-  "masa_masuk", "selfie_masuk_id", "ditutup_oleh", "catatan", "updated_at"
+  "masa_masuk", "selfie_masuk_id", "ditutup_oleh", "catatan", "updated_at",
+  "lokasi_keluar", "gps_keluar", "lokasi_sampai_li", "gps_sampai_li", "lokasi_masuk", "gps_masuk"
 ];
+// Titik parking motor dalam pagar ITU. Check Out / Check In mesti dalam radius ini.
+const LI_LUAR_ITU_POINT = { lat: 2.3838333, lng: 102.0891111 };
+const LI_LUAR_RADIUS_M = 80;
+const LI_LUAR_MAX_ACCURACY_M = 100;
+
+function readLiLuarGps_(payload) {
+  const lat = Number(payload && payload.lat);
+  const lng = Number(payload && payload.lng);
+  const accuracy = Number(payload && payload.accuracy);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
+    throw new Error("Lokasi GPS diperlukan. Sila hidupkan Location dan benarkan akses lokasi.");
+  }
+  if (!isFinite(accuracy) || accuracy <= 0 || accuracy > LI_LUAR_MAX_ACCURACY_M) {
+    throw new Error("Isyarat GPS lemah (ketepatan " + (isFinite(accuracy) ? Math.round(accuracy) : "?") +
+      " m). Sila ke kawasan terbuka dan cuba lagi.");
+  }
+  return { lat: lat, lng: lng, accuracy: Math.round(accuracy) };
+}
+
+function liLuarDistanceM_(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)));
+}
+
+function liLuarMapLink_(lokasi) {
+  const text = String(lokasi || "").trim();
+  return /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(text) ? "https://maps.google.com/?q=" + text : "";
+}
 const LI_LUAR_STUDENT_FIELDS = ["li_luar_aktif", "li_luar_tempat"];
 const LI_LUAR_STATUS = { out: "DI_LUAR", arrived: "SAMPAI_LI", done: "MASUK_ASRAMA", closed: "DITUTUP_WARDEN" };
 
@@ -7945,7 +7978,13 @@ function toLiLuarPublicLog_(record) {
     ada_selfie_sampai_li: hasCellValue_(record.selfie_sampai_li_id),
     ada_selfie_masuk: hasCellValue_(record.selfie_masuk_id),
     ditutup_oleh: toLiLuarText_(record.ditutup_oleh),
-    catatan: toLiLuarText_(record.catatan)
+    catatan: toLiLuarText_(record.catatan),
+    peta_keluar: liLuarMapLink_(record.lokasi_keluar),
+    peta_sampai_li: liLuarMapLink_(record.lokasi_sampai_li),
+    peta_masuk: liLuarMapLink_(record.lokasi_masuk),
+    gps_keluar: toLiLuarText_(record.gps_keluar),
+    gps_sampai_li: toLiLuarText_(record.gps_sampai_li),
+    gps_masuk: toLiLuarText_(record.gps_masuk)
   };
 }
 
@@ -7987,15 +8026,17 @@ function saveLiLuarSelfie_(image, student, stage) {
   return { file: file, blob: jpegBlob };
 }
 
-function sendLiLuarTelegram_(blob, title, student, tempat, timeText) {
-  const caption = [
+function sendLiLuarTelegram_(blob, title, student, tempat, timeText, gpsLine) {
+  const lines = [
     title,
     "",
     "Nama: " + safeTelegramCaptionValue_(student.nama),
     "Kelas: " + safeTelegramCaptionValue_(student.kelas),
     "Tempat LI: " + safeTelegramCaptionValue_(tempat),
     "Masa: " + safeTelegramCaptionValue_(formatTelegramDateTime_(timeText))
-  ].join("\n");
+  ];
+  if (gpsLine) lines.push(gpsLine);
+  const caption = lines.join("\n");
   try {
     const result = blob ? sendTelegramPhoto_(blob, caption) : { ok: sendTelegramMessage_(caption) };
     return Boolean(result && result.ok);
@@ -8023,6 +8064,15 @@ function liLuarStudentAction_(payload, stage) {
     throw new Error("Anda tidak didaftarkan sebagai pelajar LI Luar. Hubungi Admin.");
   }
   const image = decodeLiLuarSelfie_(payload);
+  const gps = readLiLuarGps_(payload);
+  const lokasi = gps.lat.toFixed(6) + "," + gps.lng.toFixed(6);
+  const jarakItu = liLuarDistanceM_(gps, LI_LUAR_ITU_POINT);
+  if ((stage === "KELUAR" || stage === "MASUK") && jarakItu > LI_LUAR_RADIUS_M) {
+    throw new Error("Anda berada kira-kira " + jarakItu + " m dari kawasan parking ITU. " +
+      (stage === "KELUAR" ? "Check Out" : "Check In") + " hanya dibenarkan dalam " + LI_LUAR_RADIUS_M + " m.");
+  }
+  const gpsInfo = "±" + gps.accuracy + " m" + (stage === "SAMPAI" ? "" : ", " + jarakItu + " m dari ITU");
+  const gpsLine = "📍 Lokasi: https://maps.google.com/?q=" + lokasi + " (" + gpsInfo + ")";
 
   return withScriptLock_(function () {
     const open = findOpenLiLuarLog_(student.student_id);
@@ -8047,7 +8097,9 @@ function liLuarStudentAction_(payload, stage) {
         status: LI_LUAR_STATUS.out,
         masa_keluar: timestamp,
         selfie_keluar_id: saved.file.getId(),
-        updated_at: timestamp
+        updated_at: timestamp,
+        lokasi_keluar: lokasi,
+        gps_keluar: gpsInfo
       };
       appendObjectRow_(getLiLuarLogSheet_(), LI_LUAR_HEADERS, record);
       if (normalizeText_(tempat) !== normalizeText_(student.li_luar_tempat)) {
@@ -8067,7 +8119,9 @@ function liLuarStudentAction_(payload, stage) {
         status: LI_LUAR_STATUS.arrived,
         masa_sampai_li: timestamp,
         selfie_sampai_li_id: saved.file.getId(),
-        updated_at: timestamp
+        updated_at: timestamp,
+        lokasi_sampai_li: lokasi,
+        gps_sampai_li: gpsInfo
       });
       title = "📍 LI LUAR — SAMPAI TEMPAT LI";
     } else if (stage === "MASUK") {
@@ -8078,7 +8132,9 @@ function liLuarStudentAction_(payload, stage) {
         status: LI_LUAR_STATUS.done,
         masa_masuk: timestamp,
         selfie_masuk_id: saved.file.getId(),
-        updated_at: timestamp
+        updated_at: timestamp,
+        lokasi_masuk: lokasi,
+        gps_masuk: gpsInfo
       });
       title = "🏠 LI LUAR — CHECK IN (MASUK ASRAMA)" +
         (hasCellValue_(open.record.selfie_sampai_li_id) ? "" : "\n⚠️ Tiada selfie sampai tempat LI");
@@ -8087,8 +8143,8 @@ function liLuarStudentAction_(payload, stage) {
     }
 
     appendAuditLog("LI_LUAR_" + stage, "", "Student", student.nama || "",
-      JSON.stringify({ student_id: String(student.student_id || ""), tempat_li: tempat }), "LI_LUAR", String(student.student_id || ""));
-    const telegramOk = sendLiLuarTelegram_(saved ? saved.blob : null, title, student, tempat, timestamp);
+      JSON.stringify({ student_id: String(student.student_id || ""), tempat_li: tempat, lokasi: lokasi, gps: gpsInfo }), "LI_LUAR", String(student.student_id || ""));
+    const telegramOk = sendLiLuarTelegram_(saved ? saved.blob : null, title, student, tempat, timestamp, gpsLine);
     const after = findOpenLiLuarLog_(student.student_id);
     return { ok: true, stage: stage, masa: timestamp, telegram_ok: telegramOk, open_log: after ? toLiLuarPublicLog_(after.record) : null };
   }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");

@@ -46,6 +46,44 @@
     } catch (e) { /* abaikan */ }
   }
 
+  const ITU_POINT = { lat: 2.3838333, lng: 102.0891111 };
+  const RADIUS_M = 80;
+  const MAX_ACCURACY_M = 100;
+
+  function distanceM(a, b) {
+    const rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad;
+    const dLng = (b.lng - a.lng) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+    return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)));
+  }
+
+  function getGps() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Telefon ini tidak menyokong GPS dalam pelayar."));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
+        (err) => {
+          if (err && err.code === 1) {
+            reject(new Error("Akses lokasi ditolak. Hidupkan Location dan benarkan lokasi untuk pelayar (iPhone: Tetapan > Privasi > Perkhidmatan Lokasi > Safari/Chrome > Semasa Guna App)."));
+          } else if (err && err.code === 3) {
+            reject(new Error("GPS lambat mendapatkan lokasi. Sila ke kawasan terbuka dan cuba lagi."));
+          } else {
+            reject(new Error("Lokasi GPS tidak dapat dikesan. Pastikan Location dihidupkan dan cuba lagi."));
+          }
+        },
+        { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }
+      );
+    });
+  }
+
+  function mapLink(url, label) {
+    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : "";
+  }
+
   function injectStyle() {
     if (document.getElementById("liLuarStyle")) return;
     const style = document.createElement("style");
@@ -148,6 +186,7 @@
     card.innerHTML = `
       <h2>🏭 Keluar L.I.</h2>
       <p class="li-luar-small">Untuk pelajar ITU yang menjalani Latihan Industri di luar dan tinggal di asrama ITU.</p>
+      <p class="li-luar-small">📍 Check Out &amp; Check In mesti di kawasan parking motor ITU (dalam ${RADIUS_M} m). Hidupkan Location (GPS).</p>
       <span class="li-luar-status ${isOut ? "out" : "in"}">${isOut ? (arrived ? "🏭 DI TEMPAT L.I." : "🚶 DALAM PERJALANAN / DI LUAR") : "🏠 DI ASRAMA"}</span>
       ${body}
       <input type="file" accept="image/*" capture="user" id="liLuarSelfieInput" hidden>
@@ -187,13 +226,28 @@
     const tempat = tempatInput ? tempatInput.value.trim() : "";
     state.busy = true;
     if (card) card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-    if (msg) msg.textContent = "Menghantar selfie... jangan tutup aplikasi.";
+    if (msg) msg.textContent = "Memproses...";
     const actions = { KELUAR: "liLuarCheckOut", SAMPAI: "liLuarArrive", MASUK: "liLuarCheckIn" };
     try {
+      if (msg) msg.textContent = "📍 Mendapatkan lokasi GPS... tunggu sebentar.";
+      const gps = await getGps();
+      if (gps.accuracy > MAX_ACCURACY_M) {
+        throw new Error(`Isyarat GPS lemah (ketepatan ${Math.round(gps.accuracy)} m). Sila ke kawasan terbuka dan cuba lagi.`);
+      }
+      if (stage !== "SAMPAI") {
+        const jarak = distanceM(gps, ITU_POINT);
+        if (jarak > RADIUS_M) {
+          throw new Error(`Anda berada kira-kira ${jarak} m dari kawasan parking ITU. ${labels[stage]} hanya dibenarkan dalam ${RADIUS_M} m.`);
+        }
+      }
+      if (msg) msg.textContent = "Menghantar selfie & lokasi... jangan tutup aplikasi.";
       const compressed = await compressReturnSelfie(file);
       const payload = Object.assign(studentCreds(), {
         image_base64: compressed.base64,
-        mime_type: compressed.mimeType
+        mime_type: compressed.mimeType,
+        lat: gps.lat,
+        lng: gps.lng,
+        accuracy: gps.accuracy
       });
       if (stage === "KELUAR") payload.tempat_li = tempat;
       const result = await apiPost(actions[stage], payload);
@@ -276,7 +330,7 @@
       return `<tr class="${r.lewat_tengah_malam ? "li-luar-row-late" : ""}">
         <td>${esc(r.nama)}<br><span class="li-luar-small">${esc(r.kelas)} • ${esc(r.tempat_li || log.tempat_li || "-")}</span></td>
         <td>${status}${r.lewat_tengah_malam ? "<br>⚠️ Lepas 12 malam" : ""}</td>
-        <td class="li-luar-small">Keluar: ${esc(fmtTime(log.masa_keluar))}<br>Sampai: ${esc(fmtTime(log.masa_sampai_li))}<br>Masuk: ${esc(fmtTime(log.masa_masuk))}</td>
+        <td class="li-luar-small">Keluar: ${esc(fmtTime(log.masa_keluar))} ${mapLink(log.peta_keluar, "📍")}<br>Sampai: ${esc(fmtTime(log.masa_sampai_li))} ${mapLink(log.peta_sampai_li, "📍")}<br>Masuk: ${esc(fmtTime(log.masa_masuk))} ${mapLink(log.peta_masuk, "📍")}</td>
         <td class="li-luar-small" title="Selfie keluar / sampai LI / masuk">${selfie}</td>
         <td>${r.di_luar ? `<button type="button" class="li-luar-mini" data-li-luar-close="${esc(r.student_id)}" data-li-luar-name="${esc(r.nama)}">Tutup</button>` : ""}</td>
       </tr>`;
