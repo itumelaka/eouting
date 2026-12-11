@@ -67,6 +67,7 @@
       .li-luar-table th,.li-luar-table td{padding:7px 6px;border-bottom:1px solid #e3e9e3;text-align:left;vertical-align:top}
       .li-luar-row-late td{background:#ffebee;color:#b71c1c;font-weight:600}
       .li-luar-small{font-size:.8rem;color:#666}
+      .li-luar-label{display:block;margin:6px 0 4px;font-size:.85rem;font-weight:600;color:#444}
       .li-luar-mini{padding:6px 10px;border-radius:10px;border:1px solid #2e7d32;background:#fff;color:#2e7d32;cursor:pointer;font-weight:600}
       .li-luar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
       .li-luar-scroll{overflow-x:auto}
@@ -129,7 +130,7 @@
     let body = "";
     if (!isOut) {
       body = `
-        <label class="li-luar-small" for="liLuarTempat">Tempat LI</label>
+        <label class="li-luar-label" for="liLuarTempat">Tempat LI</label>
         <input id="liLuarTempat" class="li-luar-input" maxlength="120" placeholder="Contoh: Ladang ABC, Alor Gajah" value="${esc(tempat)}">
         <div class="li-luar-actions">
           <button type="button" class="li-luar-btn out" data-li-luar-stage="KELUAR">🚪 Check Out (Keluar Asrama) + Selfie</button>
