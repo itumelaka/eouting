@@ -554,6 +554,14 @@ function doPost(e) {
     if (action === "confirmIn") return jsonResponse(confirmIn(payload));
     if (action === "submitReturnSelfie") return jsonResponse(submitReturnSelfie(payload));
     if (action === "mirrorOutingRequestFromD1") return jsonResponse(mirrorOutingRequestFromD1(payload));
+    if (action === "getLiLuarStatus") return jsonResponse(getLiLuarStatus(payload));
+    if (action === "liLuarCheckOut") return jsonResponse(liLuarCheckOut(payload));
+    if (action === "liLuarArrive") return jsonResponse(liLuarArrive(payload));
+    if (action === "liLuarCheckIn") return jsonResponse(liLuarCheckIn(payload));
+    if (action === "getLiLuarMonitoring") return jsonResponse(getLiLuarMonitoring(payload));
+    if (action === "closeLiLuarByWarden") return jsonResponse(closeLiLuarByWarden(payload));
+    if (action === "getLiLuarAdminStudents") return jsonResponse(getLiLuarAdminStudents(payload));
+    if (action === "setLiLuarStudent") return jsonResponse(setLiLuarStudent(payload));
     return errorResponse("Unknown action.");
   } catch (error) {
     return errorResponse(error.message || "Server error.");
@@ -7834,4 +7842,376 @@ function probeTrustedPhotoOperation_(request) {
       "TRUSTED_REQUEST_SIGNATURE_INVALID", "PHOTO_ADAPTER_TEMPORARY_ERROR"].indexOf(error && error.code) !== -1;
     return errorResponse(safe ? error.code : "PHOTO_ADAPTER_TEMPORARY_ERROR");
   }
+}
+
+// =====================================================================
+// LI LUAR (Pelajar ITU menjalani Latihan Industri di luar, tinggal di asrama)
+// Modul berasingan: tab LI_LUAR_LOG + 2 kolum STUDENTS. Tidak mengubah
+// flow OUTING_REQUESTS sedia ada.
+// =====================================================================
+const LI_LUAR_SHEET = "LI_LUAR_LOG";
+const LI_LUAR_HEADERS = [
+  "log_id", "tarikh", "student_id", "no_matrik", "nama", "kelas", "tempat_li", "status",
+  "masa_keluar", "selfie_keluar_id", "masa_sampai_li", "selfie_sampai_li_id",
+  "masa_masuk", "selfie_masuk_id", "ditutup_oleh", "catatan", "updated_at"
+];
+const LI_LUAR_STUDENT_FIELDS = ["li_luar_aktif", "li_luar_tempat"];
+const LI_LUAR_STATUS = { out: "DI_LUAR", arrived: "SAMPAI_LI", done: "MASUK_ASRAMA", closed: "DITUTUP_WARDEN" };
+
+function isLiLuarOpenStatus_(status) {
+  const value = String(status || "").trim().toUpperCase();
+  return value === LI_LUAR_STATUS.out || value === LI_LUAR_STATUS.arrived;
+}
+
+function isLiLuarFlagOn_(value) {
+  return value === true || ["true", "ya", "yes", "1", "aktif"].indexOf(normalizeText_(value)) !== -1;
+}
+
+function getLiLuarLogSheet_() {
+  const sheet = getSheet_(LI_LUAR_SHEET);
+  ensureHeaders_(sheet, LI_LUAR_HEADERS);
+  return sheet;
+}
+
+function ensureLiLuarStudentColumns_() {
+  const sheet = getSheet_(SHEETS.students);
+  ensureHeaders_(sheet, LI_LUAR_STUDENT_FIELDS);
+  return sheet;
+}
+
+function findLiLuarStudentRow_(studentId) {
+  const sheet = getSheet_(SHEETS.students);
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return null;
+  const headers = values[0].map((header) => String(header).trim());
+  const idIndex = headers.indexOf("student_id");
+  for (let i = 1; i < values.length; i += 1) {
+    if (normalizeText_(values[i][idIndex]) === normalizeText_(studentId)) {
+      const record = {};
+      headers.forEach((header, index) => { record[header] = values[i][index]; });
+      return { sheet: sheet, rowNumber: i + 1, record: record };
+    }
+  }
+  return null;
+}
+
+function requireLiLuarStudent_(payload) {
+  const studentId = String(payload && payload.student_id || "").trim();
+  const noMatrik = String(payload && payload.no_matrik || "").trim();
+  if (!studentId || !noMatrik) throw new Error("student_id dan no_matrik diperlukan.");
+  const student = findStudentByIdAndMatric_(studentId, noMatrik);
+  if (!student || !isActive_(student.status)) throw new Error("Pelajar tidak dijumpai atau tidak aktif.");
+  return student;
+}
+
+function findOpenLiLuarLog_(studentId) {
+  const sheet = getLiLuarLogSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return null;
+  const headers = values[0].map((header) => String(header).trim());
+  const idIndex = headers.indexOf("student_id");
+  const statusIndex = headers.indexOf("status");
+  for (let i = values.length - 1; i >= 1; i -= 1) {
+    if (normalizeText_(values[i][idIndex]) === normalizeText_(studentId) && isLiLuarOpenStatus_(values[i][statusIndex])) {
+      const record = {};
+      headers.forEach((header, index) => { record[header] = values[i][index]; });
+      return { sheet: sheet, rowNumber: i + 1, record: record };
+    }
+  }
+  return null;
+}
+
+function toLiLuarText_(value) {
+  if (Object.prototype.toString.call(value) === "[object Date]" && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, "Asia/Kuala_Lumpur", "yyyy-MM-dd HH:mm:ss");
+  }
+  return value === null || value === undefined ? "" : String(value);
+}
+
+function toLiLuarPublicLog_(record) {
+  if (!record) return null;
+  return {
+    log_id: toLiLuarText_(record.log_id),
+    tarikh: normalizeDateKey_(record.tarikh),
+    student_id: toLiLuarText_(record.student_id),
+    nama: toLiLuarText_(record.nama),
+    kelas: toLiLuarText_(record.kelas),
+    tempat_li: toLiLuarText_(record.tempat_li),
+    status: toLiLuarText_(record.status),
+    masa_keluar: toLiLuarText_(record.masa_keluar),
+    masa_sampai_li: toLiLuarText_(record.masa_sampai_li),
+    masa_masuk: toLiLuarText_(record.masa_masuk),
+    ada_selfie_keluar: hasCellValue_(record.selfie_keluar_id),
+    ada_selfie_sampai_li: hasCellValue_(record.selfie_sampai_li_id),
+    ada_selfie_masuk: hasCellValue_(record.selfie_masuk_id),
+    ditutup_oleh: toLiLuarText_(record.ditutup_oleh),
+    catatan: toLiLuarText_(record.catatan)
+  };
+}
+
+function decodeLiLuarSelfie_(payload) {
+  const mimeType = String(payload && payload.mime_type || "").trim().toLowerCase();
+  const imageBase64 = String(payload && payload.image_base64 || "").trim();
+  if (["image/jpeg", "image/png", "image/webp"].indexOf(mimeType) === -1) {
+    throw new Error("Selfie diperlukan. Sila ambil gambar.");
+  }
+  if (!imageBase64 || imageBase64.length > 2 * 1024 * 1024 || imageBase64.length % 4 !== 0 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+    throw new Error("Gambar tidak sah atau terlalu besar.");
+  }
+  let bytes;
+  try {
+    bytes = Utilities.base64Decode(imageBase64);
+  } catch (error) {
+    throw new Error("Gambar tidak sah atau rosak.");
+  }
+  if (!bytes || !bytes.length || bytes.length > 1500 * 1024) throw new Error("Gambar tidak sah atau terlalu besar.");
+  return { bytes: bytes, mimeType: mimeType };
+}
+
+function saveLiLuarSelfie_(image, student, stage) {
+  const folderId = PropertiesService.getScriptProperties().getProperty("SELFIE_FOLDER_ID");
+  if (!folderId) throw new Error("Folder bukti selfie belum disediakan. Hubungi pentadbir.");
+  let folder;
+  try {
+    folder = DriveApp.getFolderById(folderId);
+    folder.getName();
+  } catch (error) {
+    throw new Error("Folder bukti selfie tidak dapat diakses. Hubungi pentadbir.");
+  }
+  const fileName = "LILUAR_" + stage + "_" + sanitizeFilenamePart_(student.student_id) + "_" +
+    Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyyMMdd-HHmmss") + ".jpg";
+  const sourceBlob = Utilities.newBlob(image.bytes, image.mimeType, fileName);
+  const jpegBlob = image.mimeType === "image/jpeg" ? sourceBlob : sourceBlob.getAs(MimeType.JPEG).setName(fileName);
+  const file = folder.createFile(jpegBlob);
+  return { file: file, blob: jpegBlob };
+}
+
+function sendLiLuarTelegram_(blob, title, student, tempat, timeText) {
+  const caption = [
+    title,
+    "",
+    "Nama: " + safeTelegramCaptionValue_(student.nama),
+    "Kelas: " + safeTelegramCaptionValue_(student.kelas),
+    "Tempat LI: " + safeTelegramCaptionValue_(tempat),
+    "Masa: " + safeTelegramCaptionValue_(formatTelegramDateTime_(timeText))
+  ].join("\n");
+  try {
+    const result = blob ? sendTelegramPhoto_(blob, caption) : { ok: sendTelegramMessage_(caption) };
+    return Boolean(result && result.ok);
+  } catch (error) {
+    return false;
+  }
+}
+
+function getLiLuarStatus(payload) {
+  const student = requireLiLuarStudent_(payload);
+  if (!isLiLuarFlagOn_(student.li_luar_aktif)) {
+    return { eligible: false };
+  }
+  const open = findOpenLiLuarLog_(student.student_id);
+  return {
+    eligible: true,
+    tempat_li: toLiLuarText_(student.li_luar_tempat),
+    open_log: open ? toLiLuarPublicLog_(open.record) : null
+  };
+}
+
+function liLuarStudentAction_(payload, stage) {
+  const student = requireLiLuarStudent_(payload);
+  if (!isLiLuarFlagOn_(student.li_luar_aktif)) {
+    throw new Error("Anda tidak didaftarkan sebagai pelajar LI Luar. Hubungi Admin.");
+  }
+  const image = decodeLiLuarSelfie_(payload);
+
+  return withScriptLock_(function () {
+    const open = findOpenLiLuarLog_(student.student_id);
+    const timestamp = now_();
+    let tempat = String(payload.tempat_li || student.li_luar_tempat || "").trim().slice(0, 120);
+    let title = "";
+    let saved = null;
+
+    if (stage === "KELUAR") {
+      if (open) throw new Error("Anda sudah Check Out. Sila Check In dahulu.");
+      if (!tempat) throw new Error("Sila isi nama tempat LI.");
+      saved = saveLiLuarSelfie_(image, student, stage);
+      const record = {
+        log_id: "LIL-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyyMMddHHmmss") + "-" +
+          sanitizeFilenamePart_(student.student_id),
+        tarikh: timestamp.slice(0, 10),
+        student_id: student.student_id,
+        no_matrik: student.no_matrik,
+        nama: student.nama,
+        kelas: student.kelas,
+        tempat_li: tempat,
+        status: LI_LUAR_STATUS.out,
+        masa_keluar: timestamp,
+        selfie_keluar_id: saved.file.getId(),
+        updated_at: timestamp
+      };
+      appendObjectRow_(getLiLuarLogSheet_(), LI_LUAR_HEADERS, record);
+      if (normalizeText_(tempat) !== normalizeText_(student.li_luar_tempat)) {
+        const studentSheet = ensureLiLuarStudentColumns_();
+        const studentRow = findLiLuarStudentRow_(student.student_id);
+        if (studentRow) updateRowByHeaders_(studentSheet, studentRow.rowNumber, { li_luar_tempat: tempat });
+      }
+      title = "🚪 LI LUAR — CHECK OUT (KELUAR ASRAMA)";
+    } else if (stage === "SAMPAI") {
+      if (!open) throw new Error("Tiada rekod Check Out aktif.");
+      if (String(open.record.status).toUpperCase() !== LI_LUAR_STATUS.out) {
+        throw new Error("Selfie sampai tempat LI telah dihantar.");
+      }
+      tempat = toLiLuarText_(open.record.tempat_li);
+      saved = saveLiLuarSelfie_(image, student, stage);
+      updateRowByHeaders_(open.sheet, open.rowNumber, {
+        status: LI_LUAR_STATUS.arrived,
+        masa_sampai_li: timestamp,
+        selfie_sampai_li_id: saved.file.getId(),
+        updated_at: timestamp
+      });
+      title = "📍 LI LUAR — SAMPAI TEMPAT LI";
+    } else if (stage === "MASUK") {
+      if (!open) throw new Error("Tiada rekod Check Out aktif.");
+      tempat = toLiLuarText_(open.record.tempat_li);
+      saved = saveLiLuarSelfie_(image, student, stage);
+      updateRowByHeaders_(open.sheet, open.rowNumber, {
+        status: LI_LUAR_STATUS.done,
+        masa_masuk: timestamp,
+        selfie_masuk_id: saved.file.getId(),
+        updated_at: timestamp
+      });
+      title = "🏠 LI LUAR — CHECK IN (MASUK ASRAMA)" +
+        (hasCellValue_(open.record.selfie_sampai_li_id) ? "" : "\n⚠️ Tiada selfie sampai tempat LI");
+    } else {
+      throw new Error("Tindakan tidak sah.");
+    }
+
+    appendAuditLog("LI_LUAR_" + stage, "", "Student", student.nama || "",
+      JSON.stringify({ student_id: String(student.student_id || ""), tempat_li: tempat }), "LI_LUAR", String(student.student_id || ""));
+    const telegramOk = sendLiLuarTelegram_(saved ? saved.blob : null, title, student, tempat, timestamp);
+    const after = findOpenLiLuarLog_(student.student_id);
+    return { ok: true, stage: stage, masa: timestamp, telegram_ok: telegramOk, open_log: after ? toLiLuarPublicLog_(after.record) : null };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+}
+
+function liLuarCheckOut(payload) { return liLuarStudentAction_(payload, "KELUAR"); }
+function liLuarArrive(payload) { return liLuarStudentAction_(payload, "SAMPAI"); }
+function liLuarCheckIn(payload) { return liLuarStudentAction_(payload, "MASUK"); }
+
+function validateLiLuarStaff_(payload) {
+  const data = payload || {};
+  const role = normalizeText_(data.role);
+  if (role === "admin") {
+    const admin = validateAdminCredentials_(data);
+    return { role: "Admin", name: (admin && (admin.nama_admin || admin.admin_id)) || "Admin" };
+  }
+  if (role === "warden") {
+    const warden = findActiveWarden_(data.nama_warden || data.warden_name || data.name, data.pin);
+    if (warden) return { role: "Warden", name: warden.nama_warden || "" };
+  }
+  throw new Error("Akses Warden/HEP atau Admin diperlukan.");
+}
+
+function getLiLuarMonitoring(payload) {
+  validateLiLuarStaff_(payload);
+  const today = now_().slice(0, 10);
+  const students = getRowsAsObjects_(getSheet_(SHEETS.students))
+    .filter((row) => isActive_(row.status) && isLiLuarFlagOn_(row.li_luar_aktif));
+  const logs = getRowsAsObjects_(getLiLuarLogSheet_());
+  const roster = students.map((student) => {
+    const own = logs.filter((log) => normalizeText_(log.student_id) === normalizeText_(student.student_id));
+    const open = own.slice().reverse().find((log) => isLiLuarOpenStatus_(log.status)) || null;
+    const latest = own.length ? own[own.length - 1] : null;
+    const openOut = open ? toLiLuarText_(open.masa_keluar) : "";
+    return {
+      student_id: toLiLuarText_(student.student_id),
+      nama: toLiLuarText_(student.nama),
+      kelas: toLiLuarText_(student.kelas),
+      tempat_li: toLiLuarText_(student.li_luar_tempat),
+      di_luar: Boolean(open),
+      lewat_tengah_malam: Boolean(open && openOut && openOut.slice(0, 10) < today),
+      log_semasa: toLiLuarPublicLog_(open || latest)
+    };
+  }).sort((a, b) => (Number(b.lewat_tengah_malam) - Number(a.lewat_tengah_malam)) ||
+    (Number(b.di_luar) - Number(a.di_luar)) || a.nama.localeCompare(b.nama));
+  const recent = logs.slice(-60).reverse().map(toLiLuarPublicLog_);
+  return { generated_at: now_(), today: today, roster: roster, recent_logs: recent };
+}
+
+function closeLiLuarByWarden(payload) {
+  const staff = validateLiLuarStaff_(payload);
+  const studentId = String(payload && payload.student_id || "").trim();
+  const catatan = String(payload && payload.catatan || "").trim().slice(0, 300);
+  if (!studentId) throw new Error("student_id diperlukan.");
+  return withScriptLock_(function () {
+    const open = findOpenLiLuarLog_(studentId);
+    if (!open) throw new Error("Tiada rekod LI Luar aktif untuk pelajar ini.");
+    const timestamp = now_();
+    updateRowByHeaders_(open.sheet, open.rowNumber, {
+      status: LI_LUAR_STATUS.closed,
+      masa_masuk: timestamp,
+      ditutup_oleh: staff.role + ": " + staff.name,
+      catatan: catatan || "Ditutup manual (lupa Check In)",
+      updated_at: timestamp
+    });
+    appendAuditLog("LI_LUAR_TUTUP_MANUAL", "", staff.role, staff.name,
+      JSON.stringify({ student_id: studentId, catatan: catatan }), "LI_LUAR", studentId);
+    sendLiLuarTelegram_(null, "✍️ LI LUAR — DITUTUP OLEH " + staff.role.toUpperCase() + " (" + staff.name + ")",
+      open.record, toLiLuarText_(open.record.tempat_li), timestamp);
+    return { ok: true, masa: timestamp };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+}
+
+function getLiLuarAdminStudents(payload) {
+  validateAdminCredentials_(payload);
+  return getRowsAsObjects_(getSheet_(SHEETS.students))
+    .filter((row) => isActive_(row.status) && normalizeText_(row.kelas) !== "li")
+    .map((row) => ({
+      student_id: toLiLuarText_(row.student_id),
+      nama: toLiLuarText_(row.nama),
+      kelas: toLiLuarText_(row.kelas),
+      li_luar_aktif: isLiLuarFlagOn_(row.li_luar_aktif),
+      li_luar_tempat: toLiLuarText_(row.li_luar_tempat)
+    }))
+    .sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+}
+
+function setLiLuarStudent(payload) {
+  const admin = validateAdminCredentials_(payload);
+  const studentId = String(payload && payload.student_id || "").trim();
+  const aktif = payload && (payload.aktif === true || payload.aktif === "true");
+  if (!studentId) throw new Error("student_id diperlukan.");
+  return withScriptLock_(function () {
+    const sheet = ensureLiLuarStudentColumns_();
+    const found = findLiLuarStudentRow_(studentId);
+    if (!found) throw new Error("Pelajar tidak dijumpai.");
+    if (!aktif && findOpenLiLuarLog_(studentId)) {
+      throw new Error("Pelajar ini masih Check Out. Tutup rekodnya dahulu.");
+    }
+    updateRowByHeaders_(sheet, found.rowNumber, { li_luar_aktif: aktif ? "TRUE" : "FALSE" });
+    const adminName = (admin && (admin.nama_admin || admin.admin_id)) || "Admin";
+    appendAuditLog(aktif ? "LI_LUAR_DAFTAR" : "LI_LUAR_BATAL", "", "Admin", adminName,
+      JSON.stringify({ student_id: studentId }), "LI_LUAR", studentId);
+    return { ok: true, student_id: studentId, li_luar_aktif: aktif };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+}
+
+// Pencetus berjadual (pasang sekali secara manual: jalankan installLiLuarMidnightTrigger dalam editor GAS).
+function liLuarMidnightCheck() {
+  const logs = getRowsAsObjects_(getLiLuarLogSheet_()).filter((log) => isLiLuarOpenStatus_(log.status));
+  if (!logs.length) return { ok: true, count: 0 };
+  const lines = logs.map((log, index) => (index + 1) + ". " + safeTelegramCaptionValue_(log.nama) +
+    " (" + safeTelegramCaptionValue_(log.kelas) + ") — keluar " +
+    safeTelegramCaptionValue_(formatTelegramDateTime_(toLiLuarText_(log.masa_keluar))));
+  sendTelegramMessage_(["🌙 LI LUAR — BELUM CHECK IN (12:00 MALAM)", ""].concat(lines).join("\n"));
+  return { ok: true, count: logs.length };
+}
+
+function installLiLuarMidnightTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === "liLuarMidnightCheck")
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger("liLuarMidnightCheck").timeBased().atHour(0).nearMinute(5).everyDays(1)
+    .inTimezone("Asia/Kuala_Lumpur").create();
+  return "Trigger LI Luar 12 malam dipasang.";
 }
