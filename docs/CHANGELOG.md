@@ -2,6 +2,14 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-11 — Modul LI Luar + GPS geofence (production)
+
+- Modul baharu untuk pelajar ITU LI di luar yang masih tinggal di asrama: Admin tick pelajar; pelajar Check Out / Sampai Tempat L.I. / Check In dengan selfie; Telegram setiap aktiviti; kad pemantauan Warden/HEP/Admin dengan tutup manual dan tanda *Lepas 12 malam*; trigger harian `liLuarMidnightCheck` dipasang. Tab baharu `LI_LUAR_LOG`, kolum `STUDENTS.li_luar_aktif/li_luar_tempat`.
+- GPS: Check Out/Check In dalam radius parking motor ITU (80 m pada Version 12, **100 m pada Version 13**); Sampai L.I. rekod koordinat sahaja; ketepatan maks 100 m; link Google Maps di Telegram dan pemantauan. Semakan frontend + backend.
+- Jenis outing `LI_KELUAR_ASRAMA` dicipta melalui Admin untuk pelajar LI yang tidak tinggal di asrama. `OUTING_LI` (pelajar institusi lain LI di ITU) tidak diubah.
+- Commit `f047fa8`, `b7a4b25`, `f380df6`, `70a12b7`. GAS production Version 11 → 12 → 13; kod live disahkan sepadan dengan repo sebelum setiap penggantian. Arahan pengguna: deploy terus ke live tanpa QA berasingan.
+- Belum disahkan: flow pelajar sebenar dengan fon (selfie, Telegram, `LI_LUAR_LOG`, prompt lokasi, ketepatan di parking), trigger 12 malam berbunyi. Rujuk [LI Luar](LI_LUAR.md).
+
 ## 2026-10-04 — reconciliation, live gap dan mirror staging disabled
 
 - Source audit docs bermula pada main/HEAD dan origin/main `1e46eb3` (`fix: disable staging operational mirror to production Sheets`); reconciliation dokumentasi terdahulu `cbb4015`. Ini bukan rekod commit baharu audit dokumentasi ini.

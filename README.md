@@ -4,6 +4,10 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## Modul LI Luar — 11 Disember 2026
+
+Modul baharu untuk pelajar ITU yang LI di luar tetapi tinggal di asrama ITU: Check Out / Sampai Tempat L.I. / Check In dengan selfie dan GPS (Check Out/In dalam 100 m dari parking motor ITU), Telegram setiap aktiviti, pemantauan Warden/HEP/Admin, trigger 12 malam. Data dalam tab `LI_LUAR_LOG`. GAS production **Version 13**, frontend `li-luar.js?v=4`. Ujian dengan fon sebenar belum dibuat. Butiran: [LI Luar](docs/LI_LUAR.md).
+
 ## Checkpoint 4 Oktober 2026
 
 - Production live sekitar **12:40 MYT: 424 request**, D1 snapshot **412**; shared **397**, production-only **27**, D1-only **15**. Shared exact **395**; satu perubahan lifecycle dan satu isu serialization `catatan`. Daripada **14 production KELUAR**, **13 missing D1** dan **1 pending D1**. Snapshot tidak dijamin current selepas semakan.
@@ -75,6 +79,7 @@ Command full suite bukan dakwaan full suite semasa sudah PASS. Full **744/744** 
 | [Architecture](docs/ARCHITECTURE.md) | Authority, komponen dan API boundaries |
 | [Database](docs/DATABASE.md) | Schema, mapping dan reconciliation |
 | [Flow](docs/FLOW.md) | Lifecycle dan role flow |
+| [LI Luar](docs/LI_LUAR.md) | Modul pelajar LI di luar yang tinggal di asrama (selfie + GPS) |
 | [Deployment](docs/DEPLOYMENT.md) | Runbook deployment/rollback |
 | [Release Checklist](RELEASE_CHECKLIST.md) | Go/No-Go gates |
 | [Local Development](docs/LOCAL_DEV.md) | Mock, tests dan QA |

@@ -231,6 +231,10 @@ Nama property dan nilai dalaman tidak menjadi sebahagian daripada projection vie
 
 No-Guard menggunakan Script Property `NO_GUARD_DEPARTURE_ENABLED`, bukan Sheet atau kolum schema. Parser ialah strict: hanya nilai tepat `"true"` mengaktifkan ciri; property hilang, malformed atau nilai lain bermaksud disabled. Safe default ialah `false`, manakala state production pada close-out Ogos ialah enabled; audit dokumentasi tidak menyemaknya semula melalui Admin UI. Property secret/value mentah tidak dimasukkan ke public projection.
 
+## `LI_LUAR_LOG` — Modul LI Luar (11 Dis 2026)
+
+Tab dalam spreadsheet production, dicipta automatik. Satu baris setiap kitaran keluar–masuk pelajar LI Luar. Kolum, status dan GPS: [LI Luar](LI_LUAR.md#data). `STUDENTS` menerima kolum `li_luar_aktif` dan `li_luar_tempat`.
+
 ## Kawalan Akses
 
 - Spreadsheet mesti private dan hanya dikongsi kepada akaun yang perlu.

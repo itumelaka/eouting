@@ -44,6 +44,14 @@ Item berikut kekal terbuka mengikut skop asal HEAD; ia bukan bukti kegagalan ata
 - [ ] Verify Public Monitoring ketika rekod Cuti Semester/Pulang Bermalam aktif.
 - [ ] Verify CSV reports selepas lebih banyak rekod Cuti Semester tersedia.
 
+## Modul LI Luar — verification operasi (11 Dis 2026)
+
+- [ ] Uji flow penuh dengan fon pelajar sebenar (iPhone dan Android): prompt lokasi, Check Out/Sampai/Check In, selfie masuk Drive.
+- [ ] Sahkan Telegram foto + link Google Maps dan tab `LI_LUAR_LOG` tercipta dengan kolum `lokasi_*`/`gps_*`.
+- [ ] Sahkan radius 100 m mencukupi di parking motor (laraskan `LI_LUAR_RADIUS_M` + `RADIUS_M` jika perlu).
+- [ ] Sahkan trigger `liLuarMidnightCheck` berbunyi sekitar 00:05.
+- [ ] Kemas kini penerangan jenis outing `LI_KELUAR_ASRAMA` (masih sebut "A3"; pelajar sebenar A2) jika perlu.
+
 ## Future enhancements dan operasi berterusan
 
 Ini berasingan daripada gate cutover; tiada tuntutan sudah implemented.

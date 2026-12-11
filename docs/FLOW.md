@@ -427,6 +427,10 @@ Audit context ialah `EMERGENCY_REQUEST`, `CRITICAL_RETURN` atau `ACTION_REQUIRED
 
 Jika `OUTING_TYPES.require_warden_approval=false`, submission kekal auto-approved oleh `AUTO_CONFIG_V2` kepada `DILULUSKAN_WARDEN`. Frontend mengenali lifecycle authoritative itu dan meletakkan emergency di `Telah Diluluskan / Risiko Pulang`, bukan `Menunggu Kelulusan`, tanpa actor-based filter atau approval kedua. Guard terus melakukan checkout normal; No-Guard hanya fallback yang dikawal berasingan.
 
+## Flow LI Luar (11 Dis 2026)
+
+Pelajar ITU yang LI di luar dan tinggal di asrama: Check Out (selfie + GPS dalam 100 m parking ITU) → Sampai Tempat L.I. (selfie + koordinat) → Check In (selfie + GPS). Berasingan daripada `OUTING_REQUESTS`; tiada kelulusan Warden. Pemantauan Warden/HEP/Admin dan trigger 12 malam. Butiran: [LI Luar](LI_LUAR.md).
+
 ## Flow Pembatalan Pelajar
 
 ```text

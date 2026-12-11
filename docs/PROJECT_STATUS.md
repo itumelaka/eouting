@@ -2,6 +2,17 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## Modul LI Luar — 11 Disember 2026
+
+| Item | Status |
+|---|---|
+| GAS production Version 13 (LI Luar + GPS 100 m) | PASS — deployed, endpoint menjawab |
+| Frontend `li-luar.js?v=4` di GitHub Pages | PASS |
+| Admin tick pelajar, kad pelajar dipaparkan | PASS — disahkan pengguna |
+| Selfie/Drive, Telegram, `LI_LUAR_LOG`, GPS di fon sebenar, trigger 12 malam | NOT VERIFIED |
+
+Butiran: [LI Luar](LI_LUAR.md).
+
 ## Production live dan mirror staging — 4 Oktober 2026
 
 | Comparison sekitar 12:40 MYT | Jumlah |
