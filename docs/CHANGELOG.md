@@ -2,6 +2,11 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-12 — LI Luar: langkah Android dalam mesej lokasi ditolak
+
+- Mesej ralat bila akses lokasi ditolak kini ada langkah Android (Chrome: kebenaran Lokasi + Gunakan lokasi tepat) di sebelah langkah iPhone. Teks sahaja; logik GPS, radius 100 m, had ketepatan, Telegram, trigger dan GAS tidak berubah.
+- Frontend `li-luar.js?v=5` (GitHub Pages, `main`). Tiada deploy GAS. Arahan pengguna: push terus ke live.
+
 ## 2026-12-11 — Modul LI Luar + GPS geofence (production)
 
 - Modul baharu untuk pelajar ITU LI di luar yang masih tinggal di asrama: Admin tick pelajar; pelajar Check Out / Sampai Tempat L.I. / Check In dengan selfie; Telegram setiap aktiviti; kad pemantauan Warden/HEP/Admin dengan tutup manual dan tanda *Lepas 12 malam*; trigger harian `liLuarMidnightCheck` dipasang. Tab baharu `LI_LUAR_LOG`, kolum `STUDENTS.li_luar_aktif/li_luar_tempat`.

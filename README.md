@@ -6,7 +6,7 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 ## Modul LI Luar — 11 Disember 2026
 
-Modul baharu untuk pelajar ITU yang LI di luar tetapi tinggal di asrama ITU: Check Out / Sampai Tempat L.I. / Check In dengan selfie dan GPS (Check Out/In dalam 100 m dari parking motor ITU), Telegram setiap aktiviti, pemantauan Warden/HEP/Admin, trigger 12 malam. Data dalam tab `LI_LUAR_LOG`. GAS production **Version 13**, frontend `li-luar.js?v=4`. Ujian dengan fon sebenar belum dibuat. Butiran: [LI Luar](docs/LI_LUAR.md).
+Modul baharu untuk pelajar ITU yang LI di luar tetapi tinggal di asrama ITU: Check Out / Sampai Tempat L.I. / Check In dengan selfie dan GPS (Check Out/In dalam 100 m dari parking motor ITU), Telegram setiap aktiviti, pemantauan Warden/HEP/Admin, trigger 12 malam. Data dalam tab `LI_LUAR_LOG`. GAS production **Version 13**, frontend `li-luar.js?v=5`. Ujian dengan fon sebenar belum dibuat. Butiran: [LI Luar](docs/LI_LUAR.md).
 
 ## Checkpoint 4 Oktober 2026
 

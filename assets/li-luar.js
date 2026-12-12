@@ -68,7 +68,7 @@
         (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
         (err) => {
           if (err && err.code === 1) {
-            reject(new Error("Akses lokasi ditolak. Hidupkan Location dan benarkan lokasi untuk pelayar (iPhone: Tetapan > Privasi > Perkhidmatan Lokasi > Safari/Chrome > Semasa Guna App)."));
+            reject(new Error("Akses lokasi ditolak. Hidupkan Location dan benarkan lokasi untuk pelayar (iPhone: Tetapan > Privasi > Perkhidmatan Lokasi > Safari/Chrome > Semasa Guna App. Android: hidupkan Location, dalam Chrome tekan ikon di kiri alamat > Kebenaran > Lokasi > Benarkan, dan hidupkan Gunakan lokasi tepat di Tetapan > Apl > Chrome > Kebenaran > Lokasi)."));
           } else if (err && err.code === 3) {
             reject(new Error("GPS lambat mendapatkan lokasi. Sila ke kawasan terbuka dan cuba lagi."));
           } else {

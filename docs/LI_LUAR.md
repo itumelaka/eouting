@@ -9,7 +9,7 @@ Untuk **pelajar ITU yang menjalani Latihan Industri (LI) di luar tetapi masih ti
 
 | Komponen | Versi |
 |---|---|
-| Frontend | `assets/li-luar.js?v=4` (GitHub Pages, `main`) |
+| Frontend | `assets/li-luar.js?v=5` (GitHub Pages, `main`) |
 | GAS production | Deployment production, **Version 13** (11 Dis 2026, 16:15) |
 | Commit utama | `f047fa8` modul, `b7a4b25` label, `f380df6` GPS, `70a12b7` radius 100 m |
 

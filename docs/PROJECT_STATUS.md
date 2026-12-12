@@ -7,7 +7,7 @@ Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/
 | Item | Status |
 |---|---|
 | GAS production Version 13 (LI Luar + GPS 100 m) | PASS — deployed, endpoint menjawab |
-| Frontend `li-luar.js?v=4` di GitHub Pages | PASS |
+| Frontend `li-luar.js?v=5` di GitHub Pages | PASS |
 | Admin tick pelajar, kad pelajar dipaparkan | PASS — disahkan pengguna |
 | Selfie/Drive, Telegram, `LI_LUAR_LOG`, GPS di fon sebenar, trigger 12 malam | NOT VERIFIED |
 
