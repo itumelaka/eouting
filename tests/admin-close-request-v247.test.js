@@ -35,7 +35,7 @@ function createBackend(status, options = {}) {
     findRowByRequestId_: (id) => id === "R1" ? { sheet: {}, rowNumber: 5, record: { ...row } } : null,
     determineHistoricalLateValue_: () => "Ya",
     updateRowByHeaders_: (_sheet, rowNumber, value) => updates.push({ rowNumber, value }),
-    now_: () => "2026-12-14 22:30:00",
+    now_: () => "2026-12-15 22:30:00",
     SpreadsheetApp: { flush() {} },
     withScriptLock_: (callback) => callback(),
     invalidateOperationalRecordsCache_: () => { invalidated += 1; },
@@ -55,7 +55,7 @@ test("Admin closes a KELUAR record as DITUTUP_ADMIN with reason, late flag and a
     status: "DITUTUP_ADMIN",
     lewat: "Ya",
     sebab_tutup_admin: "Dibuang - keputusan Lembaga Disiplin",
-    masa_tutup_admin: "2026-12-14 22:30:00",
+    masa_tutup_admin: "2026-12-15 22:30:00",
     ditutup_oleh: "Admin (ADM1)"
   });
   assert.equal(result.status, "DITUTUP_ADMIN");

@@ -8874,6 +8874,6 @@ body:has(#admin.admin-dashboard.active) #admin .admin-student-subtabs { align-it
 .location-pin-results button:hover{background:#e6f2ea}
 .location-pin-map{height:260px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #cfe0d5;background:#eef3ef;z-index:0}
 .location-pin-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
-.location-pin-link{font-weight:700;color:#1b5e20}
+.location-pin-link{font-weight:700;color:#24465c}
 .location-pin-status{margin:8px 0 0;font-size:.88rem;color:#2e4a3a}
 .location-pin-status.error{color:#b3261e}
