@@ -4,6 +4,10 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## v2.5.0 — 15 Disember 2026
+
+Tema seragam untuk semua page: biru gelap **#152E40** + hijau lime **#CEFF52** (`theme.css?v=3`, `glass.css?v=3`, cache r28). Frontend sahaja. Butiran: [Changelog](docs/CHANGELOG.md).
+
 ## v2.4.9 — 14 Disember 2026
 
 GAS production **Version 20**, frontend **v2.4.9** (cache r26). Baharu: checkbox **Masa keluar** dalam Tetapan Outing; kad Warden/Guard tunjuk tarikh mohon, masa dirancang keluar dan dijangka pulang; popup 3D dalam app (`assets/dialog.js`); Admin **Tutup Rekod** → status terminal `DITUTUP_ADMIN` untuk pelajar yang tidak akan kembali (nyahaktifkan pelajar, jangan padam row); **pin lokasi peta** (OpenStreetMap + carian + GPS, link Google Maps) wajib untuk `LI_KELUAR_ASRAMA` sahaja. Butiran dan NOT VERIFIED: [Changelog](docs/CHANGELOG.md).

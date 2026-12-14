@@ -1,5 +1,5 @@
 {
-  "version": "2.4.9",
-  "releasedAt": "2026-12-14",
-  "notes": "Masa dirancang keluar, kad warden lebih jelas, popup 3D, Admin Tutup Rekod dan pin lokasi peta untuk LI tidak tinggal asrama."
+  "version": "2.5.0",
+  "releasedAt": "2026-12-15",
+  "notes": "Tema baharu biru gelap #152E40 + hijau lime #CEFF52 untuk semua page; teks tidak lagi putih atas putih."
 }
