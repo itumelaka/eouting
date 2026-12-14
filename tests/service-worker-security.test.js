@@ -9,10 +9,10 @@ const workerSource = fs.readFileSync(path.join(root, "service-worker.js"), "utf8
 const appSource = fs.readFileSync(path.join(root, "assets", "app.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-const EXPECTED_VERSION = "2.4.9";
-const EXPECTED_ASSET_REVISION = "2.4.0-r27";
-const EXPECTED_RELEASE_DATE = "2026-12-14";
-const EXPECTED_RELEASE_NOTE = "Masa dirancang keluar, kad warden lebih jelas, popup 3D, Admin Tutup Rekod dan pin lokasi peta untuk LI tidak tinggal asrama.";
+const EXPECTED_VERSION = "2.5.0";
+const EXPECTED_ASSET_REVISION = "2.4.0-r28";
+const EXPECTED_RELEASE_DATE = "2026-12-15";
+const EXPECTED_RELEASE_NOTE = "Tema baharu biru gelap #152E40 + hijau lime #CEFF52 untuk semua page; teks tidak lagi putih atas putih.";
 
 function createWorker(cacheNames = []) {
   const listeners = {};
