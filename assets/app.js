@@ -265,7 +265,8 @@ const STATUS = {
   rejected: "Ditolak Warden",
   out: "Sedang Keluar",
   returned: "Sudah Pulang",
-  studentCancelled: "Dibatalkan oleh Pelajar"
+  studentCancelled: "Dibatalkan oleh Pelajar",
+  adminClosed: "Ditutup Admin"
 };
 
 const REQUEST_TYPE = {
@@ -967,6 +968,8 @@ function setupAdminDashboardV200() {
   if (els.adminAnnouncementForm) els.adminAnnouncementForm.addEventListener("submit", saveAdminAnnouncementV1);
   if (els.adminNoGuardDepartureForm) els.adminNoGuardDepartureForm.addEventListener("submit", saveAdminNoGuardDepartureConfig);
   if (els.adminMonitoringRefreshButton) els.adminMonitoringRefreshButton.addEventListener("click", loadAdminMonitoringV210);
+  if (els.adminMonitoringList) els.adminMonitoringList.addEventListener("click", handleAdminCloseRequestV247);
+  if (els.adminActionQueue) els.adminActionQueue.addEventListener("click", handleAdminCloseRequestV247);
   if (els.adminMonitoringKpis) els.adminMonitoringKpis.addEventListener("click", (event) => {
     const button = event.target.closest("[data-monitor-filter]");
     if (button) { adminMonitoringFilterV210 = button.dataset.monitorFilter; renderAdminMonitoringV210(); }
@@ -1497,6 +1500,50 @@ function setAdminSectionV200(section) {
   if (nextSection === "announcement") loadAdminAnnouncementV1();
 }
 
+// 14 Dis 2026: Admin tutup rekod KELUAR (cth pelajar dibuang) -> status DITUTUP_ADMIN.
+function adminCloseRequestButtonV247(record) {
+  const requestId = String(record && record.request_id || "").trim();
+  if (!requestId) return "";
+  return `<div class="admin-close-request-row"><button class="danger-action compact-action" type="button" data-admin-close-request="${escapeHtml(requestId)}" data-admin-close-name="${escapeHtml(record.nama || "")}">Tutup Rekod</button></div>`;
+}
+
+let adminCloseRequestInFlightV247 = false;
+
+async function handleAdminCloseRequestV247(event) {
+  const button = event.target.closest("[data-admin-close-request]");
+  if (!button || adminCloseRequestInFlightV247) return;
+  if (!currentSession || currentSession.role !== "admin") return;
+  const requestId = button.dataset.adminCloseRequest;
+  const name = button.dataset.adminCloseName || "pelajar ini";
+  const reason = await promptDialogV247(
+    `TUTUP REKOD\nTutup rekod KELUAR ${name}?\nGuna untuk pelajar yang tidak akan kembali (cth dibuang / tarik diri). Rekod sejarah dikekalkan.\n\nSebab (wajib, 5-300 aksara):`,
+    "",
+    { tone: "red", okText: "Tutup Rekod" }
+  );
+  if (reason === null || reason === undefined) return;
+  const trimmed = String(reason).trim();
+  if (trimmed.length < 5 || trimmed.length > 300) {
+    els.adminMonitoringMessage.textContent = "Sebab tutup rekod mesti 5 hingga 300 aksara.";
+    els.adminMonitoringMessage.classList.add("error");
+    return;
+  }
+  adminCloseRequestInFlightV247 = true;
+  button.disabled = true;
+  els.adminMonitoringMessage.textContent = "Menutup rekod...";
+  els.adminMonitoringMessage.classList.remove("error");
+  try {
+    await apiPost("closeRequestByAdmin", Object.assign(buildAdminCredentialPayloadV200(), { request_id: requestId, sebab: trimmed }));
+    els.adminMonitoringMessage.textContent = `Rekod ${name} telah ditutup.`;
+    await loadAdminMonitoringV210();
+  } catch (error) {
+    els.adminMonitoringMessage.textContent = error.message || "Rekod gagal ditutup.";
+    els.adminMonitoringMessage.classList.add("error");
+    button.disabled = false;
+  } finally {
+    adminCloseRequestInFlightV247 = false;
+  }
+}
+
 async function loadAdminMonitoringV210() {
   if (!currentSession || currentSession.role !== "admin") return;
   const sessionAtRequest = currentSession;
@@ -1577,7 +1624,8 @@ function adminMonitoringStatusLabelV210(status, record) {
     KELUAR: "Sedang Keluar",
     SELESAI: "Selesai",
     DITOLAK_WARDEN: "Ditolak",
-    DIBATALKAN_PELAJAR: "Dibatalkan oleh Pelajar"
+    DIBATALKAN_PELAJAR: "Dibatalkan oleh Pelajar",
+    DITUTUP_ADMIN: "Ditutup Admin"
   };
   return labels[String(status || "").trim().toUpperCase()] || String(status || "-");
 }
@@ -1767,6 +1815,7 @@ function renderAdminActionCardV240(item) {
     ${reviewText}
     ${(expectedFact || lateFact || requestedFact) ? `<dl class="admin-action-facts">${expectedFact}${lateFact}${requestedFact}</dl>` : ""}
     <p class="admin-action-guidance">${escapeHtml(adminNextActionMessageV240(item.kind))}</p>
+    ${String(record.status || "").trim().toUpperCase() === "KELUAR" && typeof adminCloseRequestButtonV247 === "function" ? adminCloseRequestButtonV247(record) : ""}
   </article>`;
 }
 
@@ -1835,6 +1884,7 @@ function renderAdminMonitoringV210(options) {
         <div><dt>Keluar</dt><dd>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</dd></div>
         <div><dt>Jangka Pulang</dt><dd>${escapeHtml(formatAdminExpectedReturnV210(row))}</dd></div>
       </dl>
+      ${isOut && typeof adminCloseRequestButtonV247 === "function" ? adminCloseRequestButtonV247(row) : ""}
     </article>`;
   }).join("") : '<div class="empty-state">Tiada rekod untuk kategori ini.</div>';
 }
@@ -1867,7 +1917,7 @@ function renderAdminMasterV210() {
     const typeLabel = typeof requestTypeLabel === "function"
       ? requestTypeLabel(row.jenis_permohonan)
       : (REQUEST_TYPE_LABEL[row.jenis_permohonan] || row.jenis_permohonan);
-    return `<tr><td><strong>${escapeHtml(row.nama)}</strong><small>${escapeHtml(row.no_matrik || row.student_id || "")}</small></td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(typeLabel)}</td><td>${escapeHtml(formatDisplayDate(row.tarikh || row.masa_mohon))}</td><td>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</td><td>${escapeHtml(row.masa_masuk ? formatDisplayDateTime(row.masa_masuk) : "-")}</td><td>${escapeHtml(adminMonitoringStatusLabelV210(row.status, row))}</td><td>${escapeHtml(row.duration || "-")}</td><td><button class="secondary-action compact-action" type="button" data-master-details="${id}">Lihat Butiran</button></td></tr><tr class="admin-master-details" id="admin-master-details-${id}" hidden><td colspan="9"><strong>${escapeHtml(row.request_id)}</strong> · Tujuan: ${escapeHtml(row.tujuan || "-")} · Lokasi: ${escapeHtml(row.lokasi || "-")} · Kenderaan: ${escapeHtml([row.jenis_kenderaan, row.butiran_kenderaan].filter(Boolean).join(" / ") || "-")} · ${escapeHtml(approvalActorLabel(row))}: ${escapeHtml(row.warden_approve_by || "-")} · Keluar oleh: ${escapeHtml(row.guard_keluar_by || "-")} · Masuk oleh: ${escapeHtml(row.guard_masuk_by || "-")}${row.sebab_batal_pelajar ? ` · Sebab: ${escapeHtml(row.sebab_batal_pelajar)}` : ""}</td></tr>`;
+    return `<tr><td><strong>${escapeHtml(row.nama)}</strong><small>${escapeHtml(row.no_matrik || row.student_id || "")}</small></td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(typeLabel)}</td><td>${escapeHtml(formatDisplayDate(row.tarikh || row.masa_mohon))}</td><td>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</td><td>${escapeHtml(row.masa_masuk ? formatDisplayDateTime(row.masa_masuk) : "-")}</td><td>${escapeHtml(adminMonitoringStatusLabelV210(row.status, row))}</td><td>${escapeHtml(row.duration || "-")}</td><td><button class="secondary-action compact-action" type="button" data-master-details="${id}">Lihat Butiran</button></td></tr><tr class="admin-master-details" id="admin-master-details-${id}" hidden><td colspan="9"><strong>${escapeHtml(row.request_id)}</strong> · Tujuan: ${escapeHtml(row.tujuan || "-")} · Lokasi: ${escapeHtml(row.lokasi || "-")} · Kenderaan: ${escapeHtml([row.jenis_kenderaan, row.butiran_kenderaan].filter(Boolean).join(" / ") || "-")} · ${escapeHtml(approvalActorLabel(row))}: ${escapeHtml(row.warden_approve_by || "-")} · Keluar oleh: ${escapeHtml(row.guard_keluar_by || "-")} · Masuk oleh: ${escapeHtml(row.guard_masuk_by || "-")}${row.sebab_batal_pelajar ? ` · Sebab: ${escapeHtml(row.sebab_batal_pelajar)}` : ""}${row.sebab_tutup_admin ? ` · Ditutup oleh ${escapeHtml(row.ditutup_oleh || "Admin")}: ${escapeHtml(row.sebab_tutup_admin)}` : ""}</td></tr>`;
   }).join("") : '<tr><td colspan="9">Tiada rekod sepadan.</td></tr>';
   els.adminMasterPage.textContent = `Halaman ${adminMasterV210.page || 1} daripada ${adminMasterV210.total_pages || 1}`;
   els.adminMasterPrev.disabled = (adminMasterV210.page || 1) <= 1;
@@ -4645,6 +4695,7 @@ function mapLiveStatus(status) {
     DILULUSKAN_WARDEN: STATUS.approved,
     DITOLAK_WARDEN: STATUS.rejected,
     DIBATALKAN_PELAJAR: STATUS.studentCancelled,
+    DITUTUP_ADMIN: STATUS.adminClosed,
     KELUAR: STATUS.out,
     SELESAI: STATUS.returned
   };
@@ -7084,6 +7135,14 @@ function studentStatusInfo(record) {
     };
   }
 
+  if (status === "DITUTUP_ADMIN") {
+    return {
+      badge: "Ditutup Admin",
+      badgeClass: "badge-cancelled",
+      message: "Rekod ini telah ditutup oleh Admin."
+    };
+  }
+
   return {
     badge: record.status || "Status Tidak Diketahui",
     badgeClass: badgeClass(record.status),
@@ -7326,6 +7385,7 @@ function reverseDisplayStatus(status) {
   if (status === STATUS.out) return "KELUAR";
   if (status === STATUS.returned) return "SELESAI";
   if (status === STATUS.studentCancelled) return "DIBATALKAN_PELAJAR";
+  if (status === STATUS.adminClosed) return "DITUTUP_ADMIN";
   return status || "";
 }
 
@@ -7523,7 +7583,8 @@ function isStudentHistoryRecord(record) {
     "KELUAR",
     "SELESAI",
     "DITOLAK_WARDEN",
-    "DIBATALKAN_PELAJAR"
+    "DIBATALKAN_PELAJAR",
+    "DITUTUP_ADMIN"
   ].includes(status);
 }
 
@@ -7535,7 +7596,8 @@ function studentHistoryStatusLabel(record) {
     KELUAR: "Masih di luar",
     SELESAI: "Selesai",
     DITOLAK_WARDEN: "Ditolak",
-    DIBATALKAN_PELAJAR: "Dibatalkan"
+    DIBATALKAN_PELAJAR: "Dibatalkan",
+    DITUTUP_ADMIN: "Ditutup Admin"
   }[status] || "Status tidak diketahui";
 }
 
@@ -8011,7 +8073,7 @@ function renderStatistics(stats) {
     animateRollingNumbers(els.statsTypeSummary, "admin-statistics-type");
   }
 
-  const statusOrder = ["MENUNGGU_KELULUSAN", "DILULUSKAN_WARDEN", "DITOLAK_WARDEN", "DIBATALKAN_PELAJAR", "KELUAR", "SELESAI"];
+  const statusOrder = ["MENUNGGU_KELULUSAN", "DILULUSKAN_WARDEN", "DITOLAK_WARDEN", "DIBATALKAN_PELAJAR", "KELUAR", "SELESAI", "DITUTUP_ADMIN"];
   const statusMap = {};
   (stats.status_summary || []).forEach((item) => {
     statusMap[item.status] = item.count;
@@ -9590,6 +9652,7 @@ function badgeClass(status) {
   if (status === STATUS.out) return "badge-out";
   if (status === STATUS.returned) return "badge-returned";
   if (status === STATUS.studentCancelled) return "badge-cancelled";
+  if (status === STATUS.adminClosed) return "badge-cancelled";
   return "";
 }
 
@@ -12548,6 +12611,7 @@ function getContextualStatusDisplay(record) {
   if (item.status === STATUS.returned) return { key: "returned", icon: "✅", label: "Sudah Pulang" };
   if (item.status === STATUS.rejected) return { key: "rejected", icon: "•", label: "Ditolak" };
   if (item.status === STATUS.studentCancelled) return { key: "cancelled", icon: "•", label: "Dibatalkan oleh Pelajar" };
+  if (item.status === STATUS.adminClosed) return { key: "cancelled", icon: "•", label: "Ditutup Admin" };
   return { key: "unknown", icon: "•", label: item.status || "-" };
 }
 

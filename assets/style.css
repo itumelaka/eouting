@@ -8857,3 +8857,7 @@ details.admin-student-card summary h4 { margin: 0 0 2px; }
 body:has(#admin.admin-dashboard.active) #admin .admin-student-subtabs { align-items: start; display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-student-advanced summary { cursor: pointer; padding: 10px 12px; }
 .admin-student-advanced[open] .admin-student-subtab { margin: 4px 4px 0 0; }
+
+/* 14 Dis 2026: butang Tutup Rekod (Admin) */
+.admin-close-request-row{display:flex;justify-content:flex-end;margin-top:10px}
+.admin-close-request-row .danger-action{min-height:38px;padding:8px 14px;border-radius:12px}
