@@ -1,10 +1,11 @@
-const CACHE_NAME = "eouting-cache-v2.4.0-r23";
+const CACHE_NAME = "eouting-cache-v2.4.0-r24";
 
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./assets/style.css?v=2.4.0-r23",
-  "./assets/app.js?v=2.4.0-r23",
+  "./assets/style.css?v=2.4.0-r24",
+  "./assets/dialog.js?v=1",
+  "./assets/app.js?v=2.4.0-r24",
   "./assets/pwa-logo.png",
   "./assets/eouting-header-logo.png",
   "./assets/icons/icon-192.png",

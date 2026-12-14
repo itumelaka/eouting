@@ -1907,20 +1907,20 @@ async function saveAdminStaffV210(event) {
   event.preventDefault();
   if (els.adminStaffSaveButton.disabled) return;
   const staff = { staff_id: els.adminStaffId.value.trim(), role: els.adminStaffRole.value, nama: els.adminStaffName.value.trim(), email: els.adminStaffEmail.value.trim(), no_tel: els.adminStaffPhone.value.trim(), pin: els.adminStaffPin.value.trim(), status: els.adminStaffStatus.value, catatan: els.adminStaffNote.value.trim() };
-  if (!window.confirm(`Sahkan simpan staff ${staff.nama}?`)) return;
+  if (!await confirmDialogV247(`Sahkan simpan staff ${staff.nama}?`)) return;
   els.adminStaffSaveButton.disabled = true; globalThis.setButtonLoadingVisualV220?.(els.adminStaffSaveButton, true); els.adminStaffEditorMessage.textContent = "Menyimpan...";
   try { const action = adminEditingStaffV210 ? "updateStaff" : "createStaff"; await apiPost(action, Object.assign(buildAdminCredentialPayloadV200(), { role: staff.role, staff_id: staff.staff_id, staff })); closeAdminStaffEditorV210(); await loadAdminStaffV210(); els.adminStaffMessage.textContent = "Staff berjaya disimpan."; }
   catch (error) { els.adminStaffEditorMessage.textContent = error.message || "Staff gagal disimpan."; els.adminStaffEditorMessage.classList.add("error"); }
   finally { els.adminStaffSaveButton.disabled = false; globalThis.setButtonLoadingVisualV220?.(els.adminStaffSaveButton, false); }
 }
 
-function handleAdminStaffActionV210(event) {
+async function handleAdminStaffActionV210(event) {
   const edit = event.target.closest("[data-staff-edit]"); const toggle = event.target.closest("[data-staff-toggle]");
   const token = edit ? edit.dataset.staffEdit : toggle ? toggle.dataset.staffToggle : ""; if (!token) return;
   const separator = token.indexOf(":"); const role = token.slice(0, separator); const staffId = token.slice(separator + 1);
   const staff = adminStaffV210.find((item) => item.role === role && item.staff_id === staffId); if (!staff) return;
   if (edit) { openAdminStaffEditorV210(staff); return; }
-  const active = toggle.dataset.nextActive === "true"; if (!window.confirm(`Sahkan ${active ? "aktifkan" : "nyahaktifkan"} ${staff.nama}?`)) return;
+  const active = toggle.dataset.nextActive === "true"; if (!await confirmDialogV247(`Sahkan ${active ? "aktifkan" : "nyahaktifkan"} ${staff.nama}?`)) return;
   toggle.disabled = true; apiPost("toggleStaffStatus", Object.assign(buildAdminCredentialPayloadV200(), { role, staff_id: staffId, active })).then(loadAdminStaffV210).catch((error) => { els.adminStaffMessage.textContent = error.message || "Status staff gagal dikemas kini."; els.adminStaffMessage.classList.add("error"); }).finally(() => { toggle.disabled = false; });
 }
 
@@ -2352,7 +2352,7 @@ function handleAdminStudentConfigActionV240(event, kind) {
 
 async function toggleAdminStudentConfigV240(kind, code, active) {
   const record = kind === "group" ? getAdminStudentGroupV240(code) : adminLiInstitutionsV240.find((item) => item.institution_code === code);
-  if (!record || !window.confirm(`Sahkan untuk ${active ? "aktifkan" : "nyahaktifkan"} ${record.display_name || code}?`)) return;
+  if (!record || !await confirmDialogV247(`Sahkan untuk ${active ? "aktifkan" : "nyahaktifkan"} ${record.display_name || code}?`)) return;
   const payload = Object.assign(buildAdminCredentialPayloadV200(), { expected_config_version: record.config_version, active });
   payload[kind === "group" ? "group_code" : "institution_code"] = code;
   setAdminStudentConfigBusyV240(true);
@@ -2566,7 +2566,7 @@ async function handleAdminStudentSubmitV200(event) {
   }
   const action = adminEditingStudentIdV200 ? "updateStudent" : "createStudent";
   const verb = adminEditingStudentIdV200 ? "mengemas kini" : "menambah";
-  if (!window.confirm(`Sahkan untuk ${verb} pelajar ${student.nama}?`)) return;
+  if (!await confirmDialogV247(`Sahkan untuk ${verb} pelajar ${student.nama}?`)) return;
   els.adminSaveStudentButton.disabled = true;
   globalThis.setButtonLoadingVisualV220?.(els.adminSaveStudentButton, true);
   setAdminStudentEditorMessageV200("Menyimpan pelajar...");
@@ -2596,7 +2596,7 @@ async function toggleAdminStudentStatusV200(studentId, active) {
   const student = adminStudentsV200.find((item) => item.student_id === studentId);
   if (!student) return;
   const actionText = active ? "aktifkan" : "nyahaktifkan";
-  if (!window.confirm(`Sahkan untuk ${actionText} ${student.nama}?`)) return;
+  if (!await confirmDialogV247(`Sahkan untuk ${actionText} ${student.nama}?`)) return;
   setAdminStudentsBusyV200(true);
   try {
     await apiPost("toggleStudentStatus", Object.assign(buildAdminCredentialPayloadV200(), {
@@ -2987,7 +2987,7 @@ async function handleAdminTypeSubmitV200(event) {
   const confirmation = isEditing
     ? `Simpan perubahan untuk ${adminEditingTypeCode}?`
     : `Tambah jenis outing ${config.type_code}?`;
-  if (!window.confirm(confirmation)) {
+  if (!await confirmDialogV247(confirmation)) {
     return;
   }
 
@@ -3036,7 +3036,7 @@ async function handleAdminToggleV200(typeCode, button) {
   if (!type) return;
   const nextActive = type.active !== true;
   const verb = nextActive ? "aktifkan" : "nyahaktifkan";
-  if (!window.confirm(`Pasti mahu ${verb} ${type.display_name}?`)) {
+  if (!await confirmDialogV247(`Pasti mahu ${verb} ${type.display_name}?`)) {
     return;
   }
   button.disabled = true;
@@ -3244,7 +3244,7 @@ function setupClayRoleNav() {
 async function removeAdminStudentProfilePhoto(studentId, button) {
   const student = adminStudentsV200.find((item) => item.student_id === studentId);
   if (!student || !student.has_profile_photo) return;
-  if (!window.confirm(`Buang foto profil ${student.nama}? Tindakan ini tidak boleh dibatalkan.`)) return;
+  if (!await confirmDialogV247(`Buang foto profil ${student.nama}? Tindakan ini tidak boleh dibatalkan.`, { tone: "red", okText: "Buang" })) return;
   button.disabled = true;
   try {
     await apiPost("removeStudentProfilePhoto", Object.assign(buildAdminCredentialPayloadV200(), { student_id: studentId }));
@@ -9055,7 +9055,10 @@ async function confirmOut(id, button) {
     "",
     "Teruskan dengan Sahkan Keluar?"
   ].join("\n");
-  if (typeof window.confirm === "function" && !window.confirm(confirmMessage)) {
+  if (!await confirmDialogV247(confirmMessage)) {
+    return;
+  }
+  if (isGuardActionPending(id)) {
     return;
   }
 
@@ -9122,11 +9125,17 @@ async function confirmIn(id, button) {
     "",
     "Teruskan dengan Sahkan Masuk?"
   ].join("\n");
-  if (typeof window.confirm === "function" && !window.confirm(confirmMessage)) {
+  if (!await confirmDialogV247(confirmMessage)) {
+    return;
+  }
+  if (isGuardActionPending(id)) {
     return;
   }
 
-  const guardReturnNote = window.prompt("Catatan untuk pengesahan MASUK (pilihan)", "") || "";
+  const guardReturnNote = (await promptDialogV247("CATATAN MASUK\nCatatan untuk pengesahan MASUK (pilihan)", "", { okText: "Teruskan" })) || "";
+  if (isGuardActionPending(id)) {
+    return;
+  }
   const now = new Date();
   setGuardActionPending(id, "in");
   const loadingState = setOperationalActionLoading(button, "Mengesahkan masuk...");
@@ -9582,6 +9591,19 @@ function badgeClass(status) {
   if (status === STATUS.returned) return "badge-returned";
   if (status === STATUS.studentCancelled) return "badge-cancelled";
   return "";
+}
+
+// Popup 3D dalam app (assets/dialog.js); fallback ke dialog pelayar jika belum dimuat.
+async function confirmDialogV247(message, opts) {
+  const win = typeof window === "undefined" ? null : window;
+  if (win && typeof win.ituConfirm === "function") return win.ituConfirm(message, opts);
+  return win && typeof win.confirm === "function" ? win.confirm(message) : true;
+}
+
+async function promptDialogV247(message, defaultValue, opts) {
+  const win = typeof window === "undefined" ? null : window;
+  if (win && typeof win.ituPrompt === "function") return win.ituPrompt(message, defaultValue, opts);
+  return win && typeof win.prompt === "function" ? win.prompt(message, defaultValue) : defaultValue;
 }
 
 function formatTime(value) {

@@ -118,6 +118,8 @@ function createGuardFixture(kind) {
     console,
     document: { createElement: () => new FakeElement() },
     window: { prompt: () => "" },
+    confirmDialogV247: async () => true,
+    promptDialogV247: async () => "",
     currentSession: { role: "guard", user: { name: "GUARD", pin: "5678" } },
     isLiveMode: true,
     STATUS: { approved: "Diluluskan Warden", out: "Sedang Keluar", returned: "Sudah Pulang" },
@@ -201,6 +203,7 @@ test("Guard confirm-out enters loading once and stays protected through refresh"
   const [button] = fixture.buttons;
   const action = fixture.context.confirmOut("REQ-1", button);
   fixture.context.confirmOut("REQ-1", button);
+  await flushPromises();
 
   assert.equal(fixture.apiCalls.length, 1);
   assert.equal(fixture.apiCalls[0].action, "confirmOut");
@@ -221,6 +224,7 @@ test("Guard confirm-in enters loading once and restores controls after failure",
   const [button] = fixture.buttons;
   const action = fixture.context.confirmIn("REQ-1", button);
   fixture.context.confirmIn("REQ-1", button);
+  await flushPromises();
 
   assert.equal(fixture.apiCalls.length, 1);
   assert.equal(fixture.apiCalls[0].action, "confirmIn");

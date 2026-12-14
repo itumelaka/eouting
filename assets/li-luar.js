@@ -352,7 +352,9 @@
   }
 
   async function closeLog(studentId, name) {
-    const note = window.prompt(`Tutup rekod LI Luar ${name || ""} (lupa Check In)?\nCatatan (pilihan):`, "Lupa Check In");
+    const note = typeof window.ituPrompt === "function"
+      ? await window.ituPrompt(`TUTUP REKOD LI LUAR\nTutup rekod ${name || ""} (lupa Check In)?\nCatatan (pilihan):`, "Lupa Check In", { okText: "Tutup Rekod", tone: "red" })
+      : window.prompt(`Tutup rekod LI Luar ${name || ""} (lupa Check In)?\nCatatan (pilihan):`, "Lupa Check In");
     if (note === null) return;
     try {
       await apiPost("closeLiLuarByWarden", Object.assign(staffPayload(), { student_id: studentId, catatan: note }));

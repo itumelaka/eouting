@@ -125,8 +125,8 @@ test("create, edit and toggle actions call the controlled POST APIs", () => {
   assert.match(adminBlock, /apiPost\("createOutingType"/);
   assert.match(adminBlock, /apiPost\("updateOutingType"/);
   assert.match(adminBlock, /apiPost\("toggleOutingType"/);
-  assert.match(adminBlock, /window\.confirm\(confirmation\)/);
-  assert.match(adminBlock, /window\.confirm\(`Pasti mahu/);
+  assert.match(adminBlock, /confirmDialogV247\(confirmation\)/);
+  assert.match(adminBlock, /confirmDialogV247\(`Pasti mahu/);
   assert.match(adminBlock, /await loadAdminOutingTypesV200\(\)/);
 });
 
