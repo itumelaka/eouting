@@ -70,7 +70,10 @@ const HEADERS = {
     "sebab_batal_pelajar",
     "masa_batal_pelajar",
     "dibatalkan_oleh",
-    "masa_keluar_dirancang"
+    "masa_keluar_dirancang",
+    "sebab_tutup_admin",
+    "masa_tutup_admin",
+    "ditutup_oleh"
   ],
   AUDIT_LOG: ["timestamp", "action", "request_id", "user_role", "user_name", "details", "entity_type", "entity_id"],
   OUTING_TYPES: [
@@ -148,7 +151,8 @@ const STATUS = {
   rejected: "DITOLAK_WARDEN",
   out: "KELUAR",
   done: "SELESAI",
-  studentCancelled: "DIBATALKAN_PELAJAR"
+  studentCancelled: "DIBATALKAN_PELAJAR",
+  adminClosed: "DITUTUP_ADMIN"
 };
 
 const DEPARTURE_CONFIRMATION_AUDIT = {
@@ -550,6 +554,7 @@ function doPost(e) {
     if (action === "createStudent") return jsonResponse(createStudent(payload));
     if (action === "updateStudent") return jsonResponse(updateStudent(payload));
     if (action === "toggleStudentStatus") return jsonResponse(toggleStudentStatus(payload));
+    if (action === "closeRequestByAdmin") return jsonResponse(closeRequestByAdmin(payload));
     if (action === "submitRequest") return jsonResponse(submitRequest(payload));
     if (action === "cancelStudentRequest") return jsonResponse(cancelStudentRequest(payload));
     if (action === "requestDepartureConfirmation") return jsonResponse(requestDepartureConfirmation(payload));
@@ -1790,6 +1795,63 @@ function updateStudent(payload) {
       current.student_id
     );
     return normalizeStudentRecord_(validated);
+  });
+}
+
+// 14 Dis 2026: Admin tutup rekod KELUAR yang tidak akan kembali (cth pelajar dibuang/tarik diri).
+// Status terminal DITUTUP_ADMIN (bukan SELESAI), rekod sejarah dikekalkan, audit ADMIN_CLOSE_REQUEST.
+function closeRequestByAdmin(payload) {
+  payload = payload || {};
+  const admin = validateAdminCredentials_(payload);
+  const requestId = String(payload.request_id || "").trim();
+  const reason = String(payload.sebab || payload.reason || "").trim();
+  if (!requestId) {
+    throw new Error("request_id diperlukan.");
+  }
+  if (reason.length < 5 || reason.length > 300) {
+    throw new Error("Sebab tutup rekod mesti 5 hingga 300 aksara.");
+  }
+  const adminIdentity = getSafeAdminIdentity_(admin);
+
+  const transition = withScriptLock_(function () {
+    const sheet = getSheet_(SHEETS.requests);
+    ensureHeaders_(sheet, HEADERS.OUTING_REQUESTS);
+    const found = findRowByRequestId_(requestId);
+    if (!found) {
+      throw new Error("Permohonan tidak dijumpai.");
+    }
+    const currentStatus = String(found.record.status || "").trim();
+    if (currentStatus === STATUS.adminClosed) {
+      throw new Error("Rekod ini sudah ditutup oleh Admin.");
+    }
+    if (currentStatus !== STATUS.out) {
+      throw new Error("Hanya rekod status KELUAR boleh ditutup oleh Admin.");
+    }
+    const closedAt = now_();
+    const late = determineHistoricalLateValue_(found.record, new Date());
+    const updates = {
+      status: STATUS.adminClosed,
+      lewat: late,
+      sebab_tutup_admin: reason,
+      masa_tutup_admin: closedAt,
+      ditutup_oleh: adminIdentity
+    };
+    updateRowByHeaders_(found.sheet || sheet, found.rowNumber, updates);
+    SpreadsheetApp.flush();
+    return { found: found, updates: updates, previousStatus: currentStatus };
+  }, "Permohonan sedang dikemas kini. Sila cuba sebentar lagi.");
+
+  invalidateOperationalRecordsCache_();
+  appendAuditLog("ADMIN_CLOSE_REQUEST", requestId, "Admin", adminIdentity, JSON.stringify({
+    student_name: transition.found.record.nama || "",
+    no_matrik: String(transition.found.record.no_matrik || ""),
+    jenis_permohonan: transition.found.record.jenis_permohonan || "",
+    status: { from: transition.previousStatus, to: STATUS.adminClosed },
+    lewat: transition.updates.lewat,
+    sebab: reason
+  }));
+  return Object.assign({}, transition.found.record, transition.updates, {
+    message: "Rekod telah ditutup oleh Admin."
   });
 }
 
@@ -4573,7 +4635,7 @@ function hasActiveRequestForStudent_(student, requestRows) {
 
 function isOpenHostelReturnStatus_(status) {
   const text = String(status || "");
-  return text !== STATUS.done && text !== STATUS.rejected && text !== STATUS.studentCancelled;
+  return text !== STATUS.done && text !== STATUS.rejected && text !== STATUS.studentCancelled && text !== STATUS.adminClosed;
 }
 
 function isDateValueToday_(value, todayKey) {
@@ -4606,6 +4668,9 @@ function toAdminOperationalRecord_(row, now, rolesByName) {
     tarikh_balik: returnDate,
     masa_balik_dijangka: returnTime,
     masa_keluar_dirancang: normalizeSheetTimeValue_(row.masa_keluar_dirancang),
+    sebab_tutup_admin: row.sebab_tutup_admin || "",
+    masa_tutup_admin: row.masa_tutup_admin || "",
+    ditutup_oleh: row.ditutup_oleh || "",
     expected_return_at: returnDate && returnTime ? returnDate + " " + returnTime + ":00" : "",
     lewat: overdue,
     tujuan: row.tujuan || "",
