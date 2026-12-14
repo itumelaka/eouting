@@ -2,6 +2,18 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-14 — v2.4.9: masa keluar, kad Warden, popup 3D, Tutup Rekod, pin peta LI
+
+Arahan pengguna: deploy terus ke live. GAS production Version 17 → **18 → 19 → 20** (deployment sedia ada, Description diisi); kod editor disahkan sama dengan repo sebelum setiap penggantian. Frontend PR #9–#12 di-merge ke `main`; cache `r22` → `r26`; versi paparan `v2.4.0` → **`v2.4.9`**.
+
+- **PR #9 / GAS v18** — Tetapan Outing: checkbox baharu **Masa keluar** (`OUTING_TYPES.require_departure_time`, kosong = false). Bila ditanda, pelajar wajib isi **Masa Dirancang Keluar** (`OUTING_REQUESTS.masa_keluar_dirancang`, HH:mm). Kad Warden/Guard: Mohon/Lulus/Keluar/Masuk tunjuk tarikh + masa, baris Masa Dirancang Keluar dan Dijangka Pulang. Telegram ada baris Masa Dirancang Keluar. Pemantauan Semasa: nama pelajar dan nombor Penghuni Semasa tidak lagi putih atas putih (`glass.css?v=2`).
+- **PR #10** — `assets/dialog.js`: popup 3D dalam app (`ituConfirm`/`ituPrompt`) ganti `window.confirm/prompt` untuk Admin, Guard Keluar/Masuk dan LI Luar; fallback ke dialog pelayar. Guard semak lock semula selepas popup (elak double submit). Frontend sahaja.
+- **PR #11 / GAS v19** — Admin **Tutup Rekod**: action `closeRequestByAdmin` (Admin sahaja, hanya status `KELUAR`, sebab 5–300 aksara) → status terminal baharu **`DITUTUP_ADMIN`** (bukan `SELESAI`). Kolum `sebab_tutup_admin`, `masa_tutup_admin`, `ditutup_oleh`; `lewat` dikira semasa tutup; audit `ADMIN_CLOSE_REQUEST`. Untuk pelajar yang tidak akan kembali (dibuang / tarik diri); pelajar juga perlu dinyahaktifkan melalui Admin. Jangan padam row/nama di Sheet.
+- **PR #12 / GAS v20** — **Pin lokasi peta** untuk `LI_KELUAR_ASRAMA` sahaja (`assets/lokasi-pin.js`): peta OpenStreetMap + carian Nominatim + butang GPS (percuma, tiada API key). Pin wajib (frontend + backend), disimpan `lokasi_lat`/`lokasi_lng` (6 titik perpuluhan). Kad Warden/Guard dan Telegram ada link Google Maps. Public monitoring tidak membawa koordinat.
+- Tests: 984/987 pada akhir sesi; 3 kegagalan sedia ada sebelum perubahan (r20 commit `fb54c5e` tiada dalam shallow clone, dua semakan regex sumber). Ujian baharu: `admin-close-request-v247`, `location-pin-v248`.
+- PASS live: page `v2.4.9`, endpoint GAS v19/v20 menjawab, carian peta + pin + GPS diuji pengguna di Chrome PC. NOT VERIFIED: permohonan sebenar dengan pin/masa keluar, kad Warden & Telegram dengan data sebenar, Tutup Rekod pada rekod sebenar, popup di flow Guard/LI Luar di fon.
+- Isu diketahui: scroll tetikus/jari di atas peta menggerakkan peta, bukan page (belum dibaiki).
+
 ## 2026-12-12 — LI Luar: langkah Android dalam mesej lokasi ditolak
 
 - Mesej ralat bila akses lokasi ditolak kini ada langkah Android (Chrome: kebenaran Lokasi + Gunakan lokasi tepat) di sebelah langkah iPhone. Teks sahaja; logik GPS, radius 100 m, had ketepatan, Telegram, trigger dan GAS tidak berubah.
