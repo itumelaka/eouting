@@ -566,6 +566,9 @@ function doPost(e) {
     if (action === "createSekatan") return jsonResponse(createSekatan(payload));
     if (action === "endSekatan") return jsonResponse(endSekatan(payload));
     if (action === "getSekatanStatus") return jsonResponse(getSekatanStatus(payload));
+    if (action === "exportAdminRecords") return jsonResponse(exportAdminRecords(payload));
+    if (action === "getAdminLateReport") return jsonResponse(getAdminLateReport(payload));
+    if (action === "getLiLuarReport") return jsonResponse(getLiLuarReport(payload));
     return errorResponse("Unknown action.");
   } catch (error) {
     return errorResponse(error.message || "Server error.");
@@ -8632,4 +8635,175 @@ function installSekatanDailyTrigger() {
   ScriptApp.newTrigger("sekatanDailyCheck").timeBased().atHour(0).nearMinute(15).everyDays(1)
     .inTimezone("Asia/Kuala_Lumpur").create();
   return "Trigger Sekatan harian dipasang.";
+}
+
+
+// =====================================================================
+// LAPORAN ADMIN (14 Dis 2026)
+// Endpoint baca sahaja, POST + kelayakan Admin (LI Luar: Admin/Warden).
+// Tidak menulis ke mana-mana sheet. Had baris & julat untuk elak beban.
+// =====================================================================
+const REPORT_MAX_ROWS = 5000;
+const REPORT_MAX_RANGE_DAYS = 400;
+
+function reportInt_(value, min, max, label) {
+  if (value === "" || value === undefined || value === null) return 0;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(label + " tidak sah.");
+  return n;
+}
+
+function reportDateRange_(data) {
+  const start = normalizeDateKey_(data && data.start);
+  const end = normalizeDateKey_(data && data.end);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+    throw new Error("Tarikh mula dan tarikh akhir diperlukan.");
+  }
+  if (end < start) throw new Error("Tarikh akhir mesti selepas tarikh mula.");
+  const days = (new Date(end + "T00:00:00+08:00") - new Date(start + "T00:00:00+08:00")) / 86400000;
+  if (days > REPORT_MAX_RANGE_DAYS) throw new Error("Julat tarikh maksimum " + REPORT_MAX_RANGE_DAYS + " hari.");
+  return { start: start, end: end };
+}
+
+function reportCell_(value) {
+  if (Object.prototype.toString.call(value) === "[object Date]" && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, "Asia/Kuala_Lumpur", "yyyy-MM-dd HH:mm:ss");
+  }
+  return value === undefined || value === null ? "" : String(value);
+}
+
+// Muat turun penuh ikut tapisan Rekod Master (tanpa halaman).
+function exportAdminRecords(payload) {
+  validateAdminCredentials_(payload);
+  const data = payload || {};
+  const query = normalizeText_(data.search || "");
+  const month = reportInt_(data.month, 1, 12, "Bulan");
+  const year = reportInt_(data.year, 2000, 2200, "Tahun");
+  const kelas = normalizeText_(data.kelas || "");
+  const type = normalizeText_(data.jenis_permohonan || "");
+  const status = normalizeText_(data.status || "");
+  const now = new Date();
+  const rolesByName = getWardenApprovalRoleDirectory_();
+  const filtered = getRowsAsObjects_(getSheet_(SHEETS.requests))
+    .filter((row) => !query || [row.nama, row.no_matrik, row.student_id, row.request_id]
+      .some((value) => normalizeText_(value).indexOf(query) !== -1))
+    .filter((row) => !kelas || normalizeText_(row.kelas) === kelas)
+    .filter((row) => !type || normalizeText_(row.jenis_permohonan) === type)
+    .filter((row) => !status || normalizeText_(row.status) === status)
+    .filter((row) => {
+      if (!month && !year) return true;
+      const dateKey = normalizeDateKey_(row.tarikh) || normalizeDateKey_(row.masa_mohon);
+      if (!dateKey) return false;
+      const parts = dateKey.split("-");
+      return (!year || Number(parts[0]) === year) && (!month || Number(parts[1]) === month);
+    })
+    .sort((l, r) => (parseDateForSort_(l.masa_mohon || l.tarikh) || new Date(0)) -
+      (parseDateForSort_(r.masa_mohon || r.tarikh) || new Date(0)));
+  const truncated = filtered.length > REPORT_MAX_ROWS;
+  const rows = filtered.slice(0, REPORT_MAX_ROWS).map((row) => {
+    const rec = toAdminOperationalRecord_(row, now, rolesByName);
+    return {
+      request_id: reportCell_(rec.request_id), tarikh: normalizeDateKey_(rec.tarikh),
+      jenis_permohonan: reportCell_(rec.jenis_permohonan), no_matrik: reportCell_(rec.no_matrik),
+      nama: reportCell_(rec.nama), kelas: reportCell_(rec.kelas), tujuan: reportCell_(rec.tujuan),
+      lokasi: reportCell_(rec.lokasi), status: reportCell_(rec.status),
+      masa_mohon: reportCell_(rec.masa_mohon), masa_approve: reportCell_(rec.masa_approve),
+      diluluskan_oleh: reportCell_(rec.warden_approve_by), masa_keluar: reportCell_(rec.masa_keluar),
+      masa_masuk: reportCell_(rec.masa_masuk), tarikh_balik: reportCell_(rec.tarikh_balik),
+      masa_balik_dijangka: reportCell_(rec.masa_balik_dijangka), lewat: rec.lewat ? "Ya" : "Tidak",
+      tempoh: reportCell_(rec.duration)
+    };
+  });
+  return { generated_at: now_(), total: filtered.length, truncated: truncated, records: rows };
+}
+
+// Senarai pelajar lewat bagi satu bulan.
+function getAdminLateReport(payload) {
+  validateAdminCredentials_(payload);
+  const data = payload || {};
+  const nowDate = new Date();
+  const month = reportInt_(data.month, 1, 12, "Bulan") || Number(Utilities.formatDate(nowDate, "Asia/Kuala_Lumpur", "M"));
+  const year = reportInt_(data.year, 2000, 2200, "Tahun") || Number(Utilities.formatDate(nowDate, "Asia/Kuala_Lumpur", "yyyy"));
+  const kelas = normalizeText_(data.kelas || "");
+  const ignored = [STATUS.rejected, STATUS.studentCancelled];
+  const rolesByName = getWardenApprovalRoleDirectory_();
+  const students = {};
+  getRowsAsObjects_(getSheet_(SHEETS.requests))
+    .filter((row) => isStatsRecordInMonth_(row, month, year))
+    .filter((row) => !kelas || normalizeText_(row.kelas) === kelas)
+    .filter((row) => ignored.indexOf(String(row.status || "").trim()) === -1)
+    .forEach((row) => {
+      const rec = toAdminOperationalRecord_(row, nowDate, rolesByName);
+      if (!rec.lewat) return;
+      let minit = null;
+      try {
+        const target = resolveExpectedReturnTarget_(row);
+        const masuk = parseDateForSort_(row.masa_masuk);
+        if (target && target.valid && masuk) minit = Math.max(0, Math.round((masuk.getTime() - target.target_ms) / 60000));
+      } catch (error) { minit = null; }
+      const key = normalizeText_(row.student_id || row.no_matrik || row.nama) || "unknown";
+      if (!students[key]) {
+        students[key] = { nama: reportCell_(row.nama), kelas: reportCell_(row.kelas),
+          no_matrik: reportCell_(row.no_matrik), kali: 0, jumlah_minit: 0, belum_masuk: 0, rekod: [] };
+      }
+      const s = students[key];
+      s.kali += 1;
+      if (minit !== null) s.jumlah_minit += minit;
+      if (!row.masa_masuk) s.belum_masuk += 1;
+      s.rekod.push({
+        tarikh: normalizeDateKey_(row.tarikh), jenis_permohonan: reportCell_(row.jenis_permohonan),
+        dijangka: reportCell_(rec.expected_return_at), masa_masuk: reportCell_(rec.masa_masuk),
+        minit_lewat: minit, status: reportCell_(row.status)
+      });
+    });
+  const list = Object.keys(students).map((k) => students[k])
+    .sort((a, b) => b.kali - a.kali || b.jumlah_minit - a.jumlah_minit || a.nama.localeCompare(b.nama));
+  return { generated_at: now_(), month: month, year: year, kelas: data.kelas || "", students: list };
+}
+
+// Laporan LI Luar ikut julat tarikh (Admin atau Warden/HEP).
+function getLiLuarReport(payload) {
+  validateLiLuarStaff_(payload);
+  const range = reportDateRange_(payload);
+  const studentId = normalizeText_(payload && payload.student_id || "");
+  const logs = getRowsAsObjects_(getLiLuarLogSheet_())
+    .map(toLiLuarPublicLog_)
+    .filter((log) => log && log.tarikh >= range.start && log.tarikh <= range.end)
+    .filter((log) => !studentId || normalizeText_(log.student_id) === studentId)
+    .sort((a, b) => (a.tarikh + a.masa_keluar).localeCompare(b.tarikh + b.masa_keluar));
+  const summary = {};
+  logs.forEach((log) => {
+    const key = normalizeText_(log.student_id);
+    if (!summary[key]) {
+      summary[key] = { student_id: log.student_id, nama: log.nama, kelas: log.kelas, tempat_li: log.tempat_li,
+        hari: {}, keluar: 0, sampai_li: 0, masuk: 0, ditutup_warden: 0, lepas_tengah_malam: 0 };
+    }
+    const s = summary[key];
+    s.hari[log.tarikh] = true;
+    if (log.masa_keluar) s.keluar += 1;
+    if (log.masa_sampai_li) s.sampai_li += 1;
+    if (String(log.status).toUpperCase() === LI_LUAR_STATUS.done) s.masuk += 1;
+    if (String(log.status).toUpperCase() === LI_LUAR_STATUS.closed) s.ditutup_warden += 1;
+    const keluarHari = String(log.masa_keluar || "").slice(0, 10);
+    const masukHari = String(log.masa_masuk || "").slice(0, 10);
+    if (keluarHari && ((masukHari && masukHari > keluarHari) || (!masukHari && keluarHari < formatDate_(new Date())))) {
+      s.lepas_tengah_malam += 1;
+    }
+    if (log.tempat_li) s.tempat_li = log.tempat_li;
+  });
+  const ringkasan = Object.keys(summary).map((k) => {
+    const s = summary[k];
+    return { student_id: s.student_id, nama: s.nama, kelas: s.kelas, tempat_li: s.tempat_li,
+      hari_keluar: Object.keys(s.hari).length, keluar: s.keluar, sampai_li: s.sampai_li, masuk: s.masuk,
+      ditutup_warden: s.ditutup_warden, lepas_tengah_malam: s.lepas_tengah_malam };
+  }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+  const butiran = logs.slice(0, REPORT_MAX_ROWS).map((log) => ({
+    tarikh: log.tarikh, student_id: log.student_id, nama: log.nama, kelas: log.kelas, tempat_li: log.tempat_li,
+    status: log.status, masa_keluar: log.masa_keluar, masa_sampai_li: log.masa_sampai_li, masa_masuk: log.masa_masuk,
+    ada_selfie_keluar: log.ada_selfie_keluar, ada_selfie_sampai_li: log.ada_selfie_sampai_li, ada_selfie_masuk: log.ada_selfie_masuk,
+    peta_keluar: log.peta_keluar, peta_sampai_li: log.peta_sampai_li, peta_masuk: log.peta_masuk,
+    ditutup_oleh: log.ditutup_oleh, catatan: log.catatan
+  }));
+  return { generated_at: now_(), start: range.start, end: range.end, ringkasan: ringkasan,
+    butiran: butiran, truncated: logs.length > REPORT_MAX_ROWS };
 }
