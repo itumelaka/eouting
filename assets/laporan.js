@@ -49,6 +49,63 @@
     return h ? `${h} j ${v % 60} m` : `${v} m`;
   }
 
+  // ---------------- Siapa lulus / tolak ----------------
+  const APPROVED_STATUSES = ["DILULUSKAN_WARDEN", "KELUAR", "SELESAI"];
+  function approverText(status, by, role) {
+    const name = String(by || "").trim();
+    if (!name) return "";
+    if (name === "AUTO_CONFIG_V2") return "Lulus automatik";
+    const who = `${role === "HEP" ? "HEP" : "Warden"} ${name}`;
+    const code = String(status || "").trim().toUpperCase();
+    if (code === "DITOLAK_WARDEN") return `Ditolak oleh ${who}`;
+    if (APPROVED_STATUSES.indexOf(code) !== -1) return `Diluluskan oleh ${who}`;
+    return "";
+  }
+
+  // Jejak Pergerakan: tambah nama pelulus pada lajur Status.
+  function wrapTraceReport() {
+    const original = window.renderAdminTraceReport;
+    if (typeof original !== "function" || original.__laporan) return;
+    const patched = function (data) {
+      let next = data;
+      try {
+        if (data && Array.isArray(data.records)) {
+          next = Object.assign({}, data, {
+            records: data.records.map((r) => {
+              const extra = approverText(r.status, r.lulus_oleh, r.lulus_peranan);
+              return extra ? Object.assign({}, r, { status: `${r.status} — ${extra}` }) : r;
+            })
+          });
+        }
+      } catch (e) { next = data; }
+      return original.call(this, next);
+    };
+    patched.__laporan = true;
+    window.renderAdminTraceReport = patched;
+  }
+
+  // Rekod Master: tambah nama pelulus di bawah status.
+  function decorateMasterTable() {
+    const body = document.getElementById("adminMasterBody");
+    let records = [];
+    try { records = (adminMasterV210 && adminMasterV210.records) || []; } catch (e) { records = []; }
+    if (!body || !records.length) return;
+    const rows = Array.from(body.querySelectorAll("tr:not(.admin-master-details)"));
+    rows.forEach((tr, i) => {
+      const rec = records[i];
+      const cell = tr.children[6];
+      if (!rec || !cell || cell.querySelector(".laporan-approver")) return;
+      const extra = approverText(rec.status, rec.warden_approve_by, rec.warden_approve_role);
+      if (!extra) return;
+      const small = document.createElement("small");
+      small.className = "laporan-approver";
+      small.style.display = "block";
+      small.style.color = "#2e7d32";
+      small.textContent = extra;
+      cell.appendChild(small);
+    });
+  }
+
   // ---------------- Keselamatan CSV ----------------
   function safeCsv(value) {
     let text = value === null || value === undefined ? "" : String(value);
@@ -122,7 +179,8 @@
     { key: "jenis_permohonan", label: "Jenis" }, { key: "no_matrik", label: "No Matrik" },
     { key: "nama", label: "Nama" }, { key: "kelas", label: "Kelas" }, { key: "tujuan", label: "Tujuan" },
     { key: "lokasi", label: "Lokasi" }, { key: "status", label: "Status" }, { key: "masa_mohon", label: "Masa Mohon" },
-    { key: "masa_approve", label: "Masa Lulus" }, { key: "diluluskan_oleh", label: "Diluluskan Oleh" },
+    { key: "masa_approve", label: "Masa Lulus" }, { key: "diluluskan_oleh", label: "Diluluskan / Ditolak Oleh" },
+    { key: "peranan_pelulus", label: "Peranan Pelulus" },
     { key: "masa_keluar", label: "Masa Keluar" }, { key: "masa_masuk", label: "Masa Masuk" },
     { key: "tarikh_balik", label: "Tarikh Balik" }, { key: "masa_balik_dijangka", label: "Masa Balik Dijangka" },
     { key: "lewat", label: "Lewat" }, { key: "tempoh", label: "Tempoh" }
@@ -416,7 +474,7 @@
     if (!list.length) return `<p class="laporan-small">Tiada pelajar lewat untuk tempoh ini. 👍</p>`;
     const rows = list.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.nama)}</td><td>${esc(s.kelas)}</td>
       <td class="laporan-bad">${esc(s.kali)}</td><td>${esc(minutesText(s.jumlah_minit))}</td><td>${s.belum_masuk ? esc(s.belum_masuk) : "-"}</td>
-      <td class="laporan-small">${s.rekod.map((r) => `${esc(fmtDate(r.tarikh))} • ${esc(r.jenis_permohonan)} • dijangka ${esc(fmtDateTime(r.dijangka))} • masuk ${esc(fmtDateTime(r.masa_masuk))} (${esc(minutesText(r.minit_lewat))})`).join("<br>")}</td></tr>`).join("");
+      <td class="laporan-small">${s.rekod.map((r) => `${esc(fmtDate(r.tarikh))} • ${esc(r.jenis_permohonan)} • dijangka ${esc(fmtDateTime(r.dijangka))} • masuk ${esc(fmtDateTime(r.masa_masuk))} (${esc(minutesText(r.minit_lewat))})${approverText(r.status, r.lulus_oleh, r.lulus_peranan) ? " • " + esc(approverText(r.status, r.lulus_oleh, r.lulus_peranan)) : ""}`).join("<br>")}</td></tr>`).join("");
     return `${forPrint ? "" : `<p class="laporan-small">${list.length} pelajar • dijana ${esc(fmtDateTime(data.generated_at))}</p>`}
       <div class="${forPrint ? "" : "laporan-scroll"}"><table class="laporan-table"><thead><tr><th>#</th><th>Nama</th><th>Kelas</th>
       <th>Kali Lewat</th><th>Jumlah Lewat</th><th>Belum Masuk</th><th>Butiran</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -445,7 +503,8 @@
       { key: "nama", label: "Nama" }, { key: "no_matrik", label: "No Matrik" }, { key: "kelas", label: "Kelas" },
       { key: "kali", label: "Jumlah Kali Lewat (bulan)" }, { key: "tarikh", label: "Tarikh" },
       { key: "jenis_permohonan", label: "Jenis" }, { key: "dijangka", label: "Masa Pulang Dijangka" },
-      { key: "masa_masuk", label: "Masa Masuk" }, { key: "minit_lewat", label: "Minit Lewat" }, { key: "status", label: "Status" }
+      { key: "masa_masuk", label: "Masa Masuk" }, { key: "minit_lewat", label: "Minit Lewat" }, { key: "status", label: "Status" },
+      { key: "lulus_oleh", label: "Diluluskan Oleh" }, { key: "lulus_peranan", label: "Peranan Pelulus" }
     ], rows, `eouting-lewat-${state.late.year}-${String(state.late.month).padStart(2, "0")}.csv`);
   }
 
@@ -572,6 +631,8 @@
   }
 
   hardenLegacyCsv();
+  wrapTraceReport();
+  wrap("renderAdminMasterV210", decorateMasterTable);
   wrap("setAdminSectionV200", () => { hideLaporanTab(); install(); });
   wrap("ensureCsvExportButtonsV15", () => { ensureMasterExportButton(); patchMonthlyExport(); });
   wrap("renderAdminStudentsV200", install);
