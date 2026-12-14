@@ -560,3 +560,7 @@ body .toast-card .toast-icon{color:#ffffff !important;-webkit-text-fill-color:#f
 body #appWorkspace .student-li-badge{background:#fdf3da !important}
 body .toast-card.success .toast-icon{background:#2f6b4f !important}
 body .session-bar .sound-toggle{margin-left:auto;margin-right:8px;min-width:44px;min-height:44px;flex:0 0 auto}
+/* 14 Dis 2026: Dashboard Hari Ini - label kad rekod (Jenis Permohonan:, Lokasi:, dll) putih atas putih kerana --deep-navy:#fff */
+body #appWorkspace #dashboard .record-card .record-detail strong,body #appWorkspace #dashboard .record-card .record-detail b{color:#17261f !important;-webkit-text-fill-color:#17261f !important}
+body #appWorkspace #dashboard .record-card .record-detail{color:#52685c}
+body #appWorkspace #dashboard .record-card h3{color:#17261f}
