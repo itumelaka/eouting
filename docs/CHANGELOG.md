@@ -2,7 +2,9 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
-## 2026-12-15 — Peta pin lokasi: scroll & satelit (cache r29)
+## 2026-12-15 — Peta pin lokasi: scroll & satelit (cache r29 → r30)
+
+- r30: butang pilihan Peta/Satelit dikecilkan (gaya input global sebelum ini membesarkan radio dan menutup tepi peta). Live disahkan: 24/24 tile satelit Esri dimuat di Chrome PC.
 
 - `lokasi-pin.js?v=2`: scroll tetikus atas peta kini scroll page (tiada zoom roda); di fon satu jari = scroll page (seret peta dimatikan), zoom guna butang +/− atau cubit; ketik masih letak pin. Butang **Peta / Satelit** (Esri World Imagery + label tempat, percuma tanpa API key).
 - QA tempatan (Playwright + Leaflet setempat): roda atas peta scroll page 300px tanpa ubah peta; tukar Satelit berfungsi; mod fon `dragging` off, `touch-action: pan-x pan-y`. NOT VERIFIED: imej satelit sebenar dimuat di live (hos tile disekat dalam workspace), rasa sentuhan di fon sebenar.
