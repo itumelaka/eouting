@@ -10,7 +10,7 @@ const appSource = fs.readFileSync(path.join(root, "assets", "app.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
 const EXPECTED_VERSION = "2.4.9";
-const EXPECTED_ASSET_REVISION = "2.4.0-r26";
+const EXPECTED_ASSET_REVISION = "2.4.0-r27";
 const EXPECTED_RELEASE_DATE = "2026-12-14";
 const EXPECTED_RELEASE_NOTE = "Masa dirancang keluar, kad warden lebih jelas, popup 3D, Admin Tutup Rekod dan pin lokasi peta untuk LI tidak tinggal asrama.";
 
