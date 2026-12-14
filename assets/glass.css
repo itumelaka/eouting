@@ -24,6 +24,8 @@ html body #accessScreen :is(.access-heading,.access-panel,.role-card),
 html body #accessScreen :is(.access-heading,.access-panel,.role-card) :is(h2,h3,p,label,strong,span,small){
   color:#fbf6f0 !important;-webkit-text-fill-color:#fbf6f0 !important;
 }
+/* 14 Dis 2026: Pemantauan Semasa guna kad putih; nama pelajar & nombor mesti gelap supaya nampak */
+html body #accessScreen #publicMonitoringPanel strong{color:#17261f !important;-webkit-text-fill-color:#17261f !important}
 html body #accessScreen .access-panel .remember-device{background:rgba(255,255,255,.07) !important;border-color:rgba(255,255,255,.18) !important}
 html body #accessScreen .access-panel :is(input:not([type=checkbox]),select){
   background-color:rgba(255,255,255,.10) !important;border:1px solid rgba(255,255,255,.26) !important;border-radius:14px;
