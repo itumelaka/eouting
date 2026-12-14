@@ -1,0 +1,374 @@
+// eOuting ITU — Modul Sekatan Pelajar (14 Dis 2026).
+// Admin menyekat pelajar daripada memohon outing / pulang bermalam untuk satu tempoh.
+// Kecemasan & Cuti Semester tetap dibenarkan. Server (GAS) juga menolak permohonan.
+// Fail berasingan: membungkus fungsi render asal tanpa mengubah logik app.js.
+(function () {
+  "use strict";
+
+  const ALLOWED = ["KECEMASAN", "CUTI_SEMESTER"];
+  const state = {
+    studentKey: "",
+    studentStatus: null,
+    studentLoading: false,
+    admin: null,
+    adminLoading: false,
+    selected: new Set(),
+    busy: false
+  };
+
+  const esc = (value) => (typeof escapeHtml === "function"
+    ? escapeHtml(value)
+    : String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c])));
+
+  function session() {
+    try { return typeof currentSession !== "undefined" ? currentSession : null; } catch (e) { return null; }
+  }
+
+  function live() {
+    try { return typeof isLiveMode !== "undefined" && isLiveMode; } catch (e) { return false; }
+  }
+
+  function toast(ok, message) {
+    try { if (ok) showSuccess(message, "Sekatan"); else showError(message, "Sekatan"); } catch (e) { /* abaikan */ }
+  }
+
+  function fmtDate(key) {
+    const m = String(key || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : (key || "-");
+  }
+
+  function todayKey() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function injectStyle() {
+    if (document.getElementById("sekatanStyle")) return;
+    const style = document.createElement("style");
+    style.id = "sekatanStyle";
+    style.textContent = `
+      .sekatan-banner{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#ffebee;border:2px solid #c62828;color:#b71c1c}
+      .sekatan-banner h3{margin:0 0 6px;font-size:1.05rem}
+      .sekatan-banner p{margin:4px 0;font-size:.92rem}
+      .sekatan-card{margin:0 0 16px;padding:16px;border-radius:18px;background:rgba(255,255,255,.92);
+        border:2px solid #c62828;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+      .sekatan-card h3{margin:12px 0 6px}
+      .sekatan-small{font-size:.82rem;color:#666}
+      .sekatan-input{width:100%;padding:10px;border:1px solid #d7c8c8;border-radius:10px;font-size:1rem;box-sizing:border-box}
+      .sekatan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+      .sekatan-label{display:block;margin:6px 0 4px;font-size:.85rem;font-weight:600;color:#444}
+      .sekatan-btn{padding:12px 14px;border:0;border-radius:12px;font-weight:700;cursor:pointer;color:#fff;background:#c62828;width:100%}
+      .sekatan-btn[disabled]{opacity:.55;cursor:wait}
+      .sekatan-mini{padding:6px 10px;border-radius:10px;border:1px solid #c62828;background:#fff;color:#c62828;cursor:pointer;font-weight:600}
+      .sekatan-table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+      .sekatan-table th,.sekatan-table td{padding:7px 6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+      .sekatan-scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+      .sekatan-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700}
+      .sekatan-tag.on{background:#ffebee;color:#b71c1c}.sekatan-tag.soon{background:#fff3e0;color:#e65100}
+      .sekatan-tag.off{background:#eceff1;color:#455a64}
+      .sekatan-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    `;
+    document.head.appendChild(style);
+  }
+
+  // ---------------- Pelajar ----------------
+  function studentCreds() {
+    return {
+      student_id: typeof getCurrentStudentId === "function" ? getCurrentStudentId() : "",
+      no_matrik: typeof getCurrentStudentNoMatrik === "function" ? getCurrentStudentNoMatrik() : ""
+    };
+  }
+
+  async function loadStudentStatus(force) {
+    const creds = studentCreds();
+    const key = `${creds.student_id}|${creds.no_matrik}`;
+    if (!creds.student_id || !creds.no_matrik) return;
+    if (!force && state.studentKey === key && (state.studentStatus || state.studentLoading)) return;
+    state.studentKey = key;
+    state.studentLoading = true;
+    try {
+      state.studentStatus = await apiPost("getSekatanStatus", creds);
+    } catch (error) {
+      state.studentStatus = { disekat: false };
+    } finally {
+      state.studentLoading = false;
+    }
+    applyStudent();
+  }
+
+  function applyStudent() {
+    const s = session();
+    const data = state.studentStatus;
+    const blocked = Boolean(s && s.role === "student" && data && data.disekat);
+    const form = document.getElementById("requestForm");
+    let banner = document.getElementById("sekatanStudentBanner");
+    if (!banner && form && form.parentNode) {
+      banner = document.createElement("div");
+      banner.id = "sekatanStudentBanner";
+      banner.className = "sekatan-banner";
+      banner.hidden = true;
+      form.parentNode.insertBefore(banner, form);
+    }
+    if (banner) {
+      banner.hidden = !blocked;
+      banner.innerHTML = blocked ? `
+        <h3>⛔ Permohonan Outing Anda Disekat</h3>
+        <p>Tempoh: <strong>${esc(fmtDate(data.tarikh_mula))}</strong> hingga <strong>${esc(fmtDate(data.tarikh_tamat))}</strong></p>
+        <p>Sebab: ${esc(data.sebab || "-")}</p>
+        <p>Hanya <strong>Kecemasan</strong> dan <strong>Cuti Semester</strong> boleh dimohon. Sila hubungi Warden.</p>` : "";
+    }
+    const select = document.getElementById("requestTypeSelect");
+    if (!select) return;
+    Array.from(select.options).forEach((option) => {
+      const restricted = blocked && ALLOWED.indexOf(option.value) === -1;
+      option.disabled = restricted;
+      if (restricted && !/⛔/.test(option.textContent)) option.textContent = `⛔ ${option.textContent} (disekat)`;
+      if (!restricted) option.textContent = option.textContent.replace(/^⛔ /, "").replace(/ \(disekat\)$/, "");
+    });
+    if (blocked && select.selectedOptions[0] && select.selectedOptions[0].disabled) {
+      const firstOk = Array.from(select.options).find((o) => !o.disabled);
+      if (firstOk) {
+        select.value = firstOk.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  }
+
+  // ---------------- Admin ----------------
+  function adminPayload() {
+    return typeof buildAdminCredentialPayloadV200 === "function" ? buildAdminCredentialPayloadV200() : {};
+  }
+
+  function ensureAdminCard() {
+    let card = document.getElementById("sekatanAdminCard");
+    if (card) return card;
+    const panel = document.getElementById("adminStudentPeoplePanel");
+    if (!panel) return null;
+    card = document.createElement("section");
+    card.id = "sekatanAdminCard";
+    card.className = "sekatan-card";
+    card.innerHTML = `
+      <details id="sekatanAdminDetails">
+        <summary><strong>⛔ Sekatan Pelajar</strong> — sekat permohonan outing &amp; pulang bermalam</summary>
+        <p class="sekatan-small" style="margin-top:8px">Pelajar disekat tidak boleh mohon Outing Biasa, Outing Sabtu/Ahad, Pulang Bermalam dan jenis custom.
+          Kecemasan &amp; Cuti Semester tetap dibenarkan. Permohonan pending sedia ada tidak diusik.</p>
+        <h3>1. Pilih pelajar</h3>
+        <div class="sekatan-toolbar">
+          <select id="sekatanKelas" class="sekatan-input" style="max-width:180px"><option value="">Semua kelas</option></select>
+          <input type="search" id="sekatanSearch" class="sekatan-input" style="flex:1;min-width:160px" placeholder="Cari nama">
+          <button type="button" class="sekatan-mini" id="sekatanSelectAll">Tanda semua (tapisan)</button>
+          <button type="button" class="sekatan-mini" id="sekatanClear">Kosongkan</button>
+        </div>
+        <div id="sekatanStudentList" class="sekatan-scroll" style="margin-top:8px"></div>
+        <h3>2. Tempoh &amp; sebab</h3>
+        <div class="sekatan-grid">
+          <div><label class="sekatan-label" for="sekatanMula">Tarikh mula</label>
+            <input type="date" id="sekatanMula" class="sekatan-input"></div>
+          <div><label class="sekatan-label" for="sekatanTamat">Tarikh tamat</label>
+            <input type="date" id="sekatanTamat" class="sekatan-input"></div>
+        </div>
+        <label class="sekatan-label" for="sekatanSebab">Sebab (wajib)</label>
+        <input id="sekatanSebab" class="sekatan-input" maxlength="300" placeholder="Contoh: Melanggar peraturan asrama">
+        <p class="sekatan-small" id="sekatanCount">0 pelajar dipilih</p>
+        <button type="button" class="sekatan-btn" id="sekatanSubmit">⛔ Kenakan Sekatan</button>
+        <h3>Senarai Sekatan</h3>
+        <div id="sekatanList"></div>
+      </details>`;
+    const liCard = document.getElementById("liLuarAdminCard");
+    if (liCard && liCard.parentNode === panel) panel.insertBefore(card, liCard.nextSibling);
+    else panel.insertBefore(card, panel.firstChild);
+    const today = todayKey();
+    card.querySelector("#sekatanMula").value = today;
+    card.querySelector("#sekatanAdminDetails").addEventListener("toggle", (event) => {
+      if (event.target.open) loadAdmin(false);
+    });
+    card.querySelector("#sekatanKelas").addEventListener("change", paintStudents);
+    card.querySelector("#sekatanSearch").addEventListener("input", paintStudents);
+    card.querySelector("#sekatanSelectAll").addEventListener("click", () => {
+      filteredStudents().filter((r) => !r.disekat).forEach((r) => state.selected.add(r.student_id));
+      paintStudents();
+    });
+    card.querySelector("#sekatanClear").addEventListener("click", () => { state.selected.clear(); paintStudents(); });
+    card.querySelector("#sekatanSubmit").addEventListener("click", submitSekatan);
+    return card;
+  }
+
+  async function loadAdmin(force) {
+    if (state.adminLoading) return;
+    if (!force && state.admin) { paintAdmin(); return; }
+    state.adminLoading = true;
+    paintAdmin();
+    try {
+      state.admin = await apiPost("getSekatanAdmin", adminPayload());
+    } catch (error) {
+      state.admin = { error: (error && error.message) || "Gagal memuat data sekatan." };
+    } finally {
+      state.adminLoading = false;
+    }
+    paintAdmin();
+  }
+
+  function filteredStudents() {
+    const data = state.admin;
+    if (!data || !Array.isArray(data.students)) return [];
+    const kelasEl = document.getElementById("sekatanKelas");
+    const searchEl = document.getElementById("sekatanSearch");
+    const kelas = kelasEl ? kelasEl.value : "";
+    const q = String(searchEl && searchEl.value || "").trim().toLowerCase();
+    return data.students.filter((r) => (!kelas || r.kelas === kelas) && (!q || r.nama.toLowerCase().includes(q)));
+  }
+
+  function paintAdmin() {
+    const data = state.admin;
+    const listBox = document.getElementById("sekatanList");
+    const studentBox = document.getElementById("sekatanStudentList");
+    if (!listBox || !studentBox) return;
+    if (!data) {
+      studentBox.innerHTML = listBox.innerHTML = `<p class="sekatan-small">Memuatkan...</p>`;
+      return;
+    }
+    if (data.error) {
+      studentBox.innerHTML = `<p class="sekatan-small">${esc(data.error)}</p>`;
+      listBox.innerHTML = "";
+      return;
+    }
+    const kelasEl = document.getElementById("sekatanKelas");
+    if (kelasEl && kelasEl.options.length <= 1) {
+      const kelasList = Array.from(new Set(data.students.map((r) => r.kelas).filter(Boolean))).sort();
+      kelasEl.innerHTML = `<option value="">Semua kelas</option>` +
+        kelasList.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+    }
+    paintStudents();
+    paintList();
+  }
+
+  function paintStudents() {
+    const box = document.getElementById("sekatanStudentList");
+    if (!box || !state.admin || state.admin.error) return;
+    const rows = filteredStudents();
+    box.innerHTML = rows.length ? `<table class="sekatan-table">
+      <thead><tr><th></th><th>Nama</th><th>Kelas</th><th>Status</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+        <td><input type="checkbox" data-sekatan-pick="${esc(r.student_id)}" ${state.selected.has(r.student_id) ? "checked" : ""}
+          ${r.disekat ? "disabled" : ""} aria-label="Pilih ${esc(r.nama)}"></td>
+        <td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td>
+        <td>${r.disekat ? `<span class="sekatan-tag on">Disekat hingga ${esc(fmtDate(r.tarikh_tamat))}</span>` : ""}</td>
+      </tr>`).join("")}</tbody></table>` : `<p class="sekatan-small">Tiada padanan.</p>`;
+    box.querySelectorAll("[data-sekatan-pick]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selected.add(cb.dataset.sekatanPick); else state.selected.delete(cb.dataset.sekatanPick);
+        updateCount();
+      });
+    });
+    updateCount();
+  }
+
+  function updateCount() {
+    const el = document.getElementById("sekatanCount");
+    if (el) el.textContent = `${state.selected.size} pelajar dipilih`;
+  }
+
+  function paintList() {
+    const box = document.getElementById("sekatanList");
+    if (!box || !state.admin || state.admin.error) return;
+    const list = Array.isArray(state.admin.sekatan) ? state.admin.sekatan : [];
+    if (!list.length) { box.innerHTML = `<p class="sekatan-small">Belum ada rekod sekatan.</p>`; return; }
+    const tag = (k) => (k === "AKTIF" ? `<span class="sekatan-tag on">AKTIF</span>`
+      : k === "AKAN_DATANG" ? `<span class="sekatan-tag soon">AKAN DATANG</span>`
+        : `<span class="sekatan-tag off">${esc(k === "DITAMATKAN_AWAL" ? "DITAMATKAN AWAL" : "TAMAT")}</span>`);
+    box.innerHTML = `<div class="sekatan-scroll"><table class="sekatan-table">
+      <thead><tr><th>Nama</th><th>Tempoh</th><th>Sebab</th><th>Status</th><th></th></tr></thead>
+      <tbody>${list.map((r) => `<tr>
+        <td>${esc(r.nama)}<br><span class="sekatan-small">${esc(r.kelas)}</span></td>
+        <td class="sekatan-small">${esc(fmtDate(r.tarikh_mula))} – ${esc(fmtDate(r.tarikh_tamat))}</td>
+        <td class="sekatan-small">${esc(r.sebab)}<br>Oleh: ${esc(r.dikenakan_oleh)}</td>
+        <td>${tag(r.keadaan)}</td>
+        <td>${(r.keadaan === "AKTIF" || r.keadaan === "AKAN_DATANG")
+          ? `<button type="button" class="sekatan-mini" data-sekatan-end="${esc(r.sekatan_id)}" data-sekatan-name="${esc(r.nama)}">Tamatkan</button>` : ""}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+    box.querySelectorAll("[data-sekatan-end]").forEach((button) => {
+      button.addEventListener("click", () => endSekatan(button.dataset.sekatanEnd, button.dataset.sekatanName));
+    });
+  }
+
+  async function submitSekatan() {
+    if (state.busy) return;
+    const mula = document.getElementById("sekatanMula").value;
+    const tamat = document.getElementById("sekatanTamat").value;
+    const sebab = document.getElementById("sekatanSebab").value.trim();
+    const ids = Array.from(state.selected);
+    if (!ids.length) return toast(false, "Pilih sekurang-kurangnya seorang pelajar.");
+    if (!mula || !tamat) return toast(false, "Isi tarikh mula dan tarikh tamat.");
+    if (tamat < mula) return toast(false, "Tarikh tamat mesti selepas tarikh mula.");
+    if (sebab.length < 3) return toast(false, "Sebab sekatan wajib diisi.");
+    if (!window.confirm(`Kenakan sekatan kepada ${ids.length} pelajar dari ${fmtDate(mula)} hingga ${fmtDate(tamat)}?`)) return;
+    const button = document.getElementById("sekatanSubmit");
+    state.busy = true;
+    if (button) button.disabled = true;
+    try {
+      const result = await apiPost("createSekatan", Object.assign(adminPayload(), {
+        student_ids: ids, tarikh_mula: mula, tarikh_tamat: tamat, sebab
+      }));
+      const created = (result.created || []).length;
+      const skipped = result.skipped || [];
+      toast(true, `${created} pelajar disekat.` + (skipped.length ? ` ${skipped.length} dilangkau (sudah disekat/tidak aktif).` : ""));
+      state.selected.clear();
+      document.getElementById("sekatanSebab").value = "";
+      await loadAdmin(true);
+    } catch (error) {
+      toast(false, (error && error.message) || "Gagal mengenakan sekatan.");
+    } finally {
+      state.busy = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function endSekatan(sekatanId, name) {
+    const note = window.prompt(`Tamatkan sekatan ${name || ""} sekarang?\nCatatan (pilihan):`, "");
+    if (note === null) return;
+    try {
+      await apiPost("endSekatan", Object.assign(adminPayload(), { sekatan_id: sekatanId, catatan: note }));
+      toast(true, "Sekatan ditamatkan.");
+    } catch (error) {
+      toast(false, (error && error.message) || "Gagal menamatkan sekatan.");
+    }
+    loadAdmin(true);
+  }
+
+  // ---------------- Bungkus fungsi render asal ----------------
+  function wrap(name, after) {
+    const original = window[name];
+    if (typeof original !== "function") return;
+    window[name] = function () {
+      const result = original.apply(this, arguments);
+      try { after(); } catch (error) { /* modul Sekatan tidak boleh mengganggu UI asal */ }
+      return result;
+    };
+  }
+
+  function afterStudentRender() {
+    const s = session();
+    if (!s || s.role !== "student" || !live()) {
+      const banner = document.getElementById("sekatanStudentBanner");
+      if (banner) banner.hidden = true;
+      return;
+    }
+    const creds = studentCreds();
+    if (state.studentKey !== `${creds.student_id}|${creds.no_matrik}`) state.studentStatus = null;
+    if (state.studentStatus) applyStudent(); else loadStudentStatus(false);
+  }
+
+  function afterAdminRender() {
+    const s = session();
+    if (!s || s.role !== "admin" || !live()) return;
+    ensureAdminCard();
+  }
+
+  injectStyle();
+  wrap("renderStudent", afterStudentRender);
+  wrap("renderStudentOutingTypesV200", () => { if (state.studentStatus) applyStudent(); });
+  wrap("renderAdminStudentsV200", afterAdminRender);
+})();
