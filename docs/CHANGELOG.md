@@ -2,6 +2,16 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-15 — v2.5.0: tema Navy + Lime untuk semua page
+
+Arahan pengguna 14 Dis (kebenaran penuh, dijalankan 15 Dis 02:50). Frontend sahaja; tiada perubahan GAS/sheet.
+
+- Palet baharu: biru gelap **#152E40** + hijau lime **#CEFF52**. Page depan (`glass.css?v=3`) kini latar navy berkaca dengan aksen lime (butang Masuk & pil kohort lime, teks navy). Page dalam (`theme.css?v=3`) kekal permukaan cerah (#EEF2F4) untuk kad/borang, teks navy, tab aktif navy dengan garis lime, butang utama lime, jalur lime di session bar.
+- Punca isu putih-atas-putih dibaiki pada akar: `theme.css` `:root` tidak lagi set `--deep-navy/--navy/--primary` kepada `#ffffff` (kini `#152e40`; `--success:#1f6b49`). Warna status kekal (merah Lewat/Tolak, kuning Menunggu, hijau Sudah Pulang). Badge Pulang Bermalam: navy + teks lime.
+- Popup 3D (`dialog.js?v=2`): ikon navy, butang OK lime teks navy; popup merah tidak berubah.
+- Versi paparan **v2.5.0**, cache **r28**.
+- QA: imbasan Playwright mock semua tab (page depan, Pelajar, Warden, Guard, Dashboard, Admin) dua arah (cerah-atas-cerah & gelap-atas-gelap): **0** isu. Tests 985/988 (3 kegagalan sedia ada). NOT VERIFIED: rupa di fon/iPad sebenar dan data live.
+
 ## 2026-12-14 — v2.4.9: masa keluar, kad Warden, popup 3D, Tutup Rekod, pin peta LI
 
 Arahan pengguna: deploy terus ke live. GAS production Version 17 → **18 → 19 → 20** (deployment sedia ada, Description diisi); kod editor disahkan sama dengan repo sebelum setiap penggantian. Frontend PR #9–#12 di-merge ke `main`; cache `r22` → `r26`; versi paparan `v2.4.0` → **`v2.4.9`**.

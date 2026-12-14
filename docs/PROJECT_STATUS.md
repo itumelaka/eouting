@@ -2,6 +2,14 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v2.5.0 — 15 Disember 2026
+
+| Item | Status |
+|---|---|
+| Tema Navy #152E40 + Lime #CEFF52 untuk semua page | PASS — imbasan kontras mock 0 isu, screenshot disemak |
+| Tests | PASS — 985/988 (3 kegagalan sedia ada) |
+| Rupa di fon/iPad sebenar dengan data live | NOT VERIFIED |
+
 ## v2.4.9 — 14 Disember 2026
 
 | Item | Status |
