@@ -70,8 +70,70 @@
       .sekatan-tag.on{background:#ffebee;color:#b71c1c}.sekatan-tag.soon{background:#fff3e0;color:#e65100}
       .sekatan-tag.off{background:#eceff1;color:#455a64}
       .sekatan-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      .sekatan-modal-bg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
+        padding:16px;background:rgba(15,30,15,.45);backdrop-filter:blur(3px);animation:sekatanFade .15s ease-out}
+      .sekatan-modal{width:100%;max-width:420px;background:#fff;border-radius:20px;overflow:hidden;
+        box-shadow:0 20px 50px rgba(0,0,0,.25);animation:sekatanPop .18s ease-out;color:#1f2d1f}
+      .sekatan-modal-head{padding:18px 20px 12px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #f0e3e3}
+      .sekatan-modal-icon{flex:0 0 44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-size:1.4rem;background:#ffebee}
+      .sekatan-modal-icon.ok{background:#e8f5e9}
+      .sekatan-modal-head h3{margin:0;font-size:1.1rem}
+      .sekatan-modal-body{padding:14px 20px;font-size:.95rem;line-height:1.5}
+      .sekatan-modal-body dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}
+      .sekatan-modal-body dt{color:#666}.sekatan-modal-body dd{margin:0;font-weight:600}
+      .sekatan-modal-body textarea{width:100%;margin-top:8px;padding:10px;border:1px solid #d7c8c8;border-radius:10px;
+        font:inherit;box-sizing:border-box;min-height:70px;resize:vertical}
+      .sekatan-modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px 18px}
+      .sekatan-modal-foot button{padding:11px 18px;border-radius:12px;font-weight:700;cursor:pointer;font-size:.95rem}
+      .sekatan-modal-cancel{background:#fff;border:1px solid #c8d6c9;color:#2e4d2e}
+      .sekatan-modal-ok{background:#c62828;border:0;color:#fff}
+      .sekatan-modal-ok.green{background:#2e7d32}
+      @keyframes sekatanFade{from{opacity:0}to{opacity:1}}
+      @keyframes sekatanPop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
     `;
     document.head.appendChild(style);
+  }
+
+  // Dialog dalam app (ganti window.confirm / window.prompt).
+  // opts: { icon, tone: "red"|"green", title, html, okText, cancelText, input: { placeholder, value } }
+  // Pulang: false jika batal; true (atau teks input) jika OK.
+  function dialog(opts) {
+    return new Promise((resolve) => {
+      const bg = document.createElement("div");
+      bg.className = "sekatan-modal-bg";
+      bg.innerHTML = `
+        <div class="sekatan-modal" role="dialog" aria-modal="true">
+          <div class="sekatan-modal-head">
+            <div class="sekatan-modal-icon ${opts.tone === "green" ? "ok" : ""}">${opts.icon || "⛔"}</div>
+            <h3>${esc(opts.title || "Sahkan")}</h3>
+          </div>
+          <div class="sekatan-modal-body">${opts.html || ""}
+            ${opts.input ? `<textarea maxlength="300" placeholder="${esc(opts.input.placeholder || "")}">${esc(opts.input.value || "")}</textarea>` : ""}
+          </div>
+          <div class="sekatan-modal-foot">
+            <button type="button" class="sekatan-modal-cancel">${esc(opts.cancelText || "Batal")}</button>
+            <button type="button" class="sekatan-modal-ok ${opts.tone === "green" ? "green" : ""}">${esc(opts.okText || "OK")}</button>
+          </div>
+        </div>`;
+      const close = (value) => {
+        document.removeEventListener("keydown", onKey);
+        bg.remove();
+        resolve(value);
+      };
+      const ok = () => {
+        const ta = bg.querySelector("textarea");
+        close(ta ? ta.value.trim() : true);
+      };
+      const onKey = (event) => { if (event.key === "Escape") close(false); };
+      bg.querySelector(".sekatan-modal-cancel").addEventListener("click", () => close(false));
+      bg.querySelector(".sekatan-modal-ok").addEventListener("click", ok);
+      bg.addEventListener("click", (event) => { if (event.target === bg) close(false); });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(bg);
+      const focusEl = bg.querySelector("textarea") || bg.querySelector(".sekatan-modal-ok");
+      if (focusEl) focusEl.focus();
+    });
   }
 
   // ---------------- Pelajar ----------------
@@ -304,7 +366,17 @@
     if (!mula || !tamat) return toast(false, "Isi tarikh mula dan tarikh tamat.");
     if (tamat < mula) return toast(false, "Tarikh tamat mesti selepas tarikh mula.");
     if (sebab.length < 3) return toast(false, "Sebab sekatan wajib diisi.");
-    if (!window.confirm(`Kenakan sekatan kepada ${ids.length} pelajar dari ${fmtDate(mula)} hingga ${fmtDate(tamat)}?`)) return;
+    const confirmed = await dialog({
+      icon: "⛔",
+      title: "Kenakan Sekatan?",
+      okText: "Ya, Sekat",
+      html: `<p>Pelajar ini tidak boleh memohon Outing &amp; Pulang Bermalam dalam tempoh ini.</p>
+        <dl><dt>Pelajar</dt><dd>${ids.length} orang</dd>
+        <dt>Tempoh</dt><dd>${esc(fmtDate(mula))} – ${esc(fmtDate(tamat))}</dd>
+        <dt>Sebab</dt><dd>${esc(sebab)}</dd></dl>
+        <p class="sekatan-small">Kecemasan &amp; Cuti Semester tetap dibenarkan. Notifikasi Telegram akan dihantar.</p>`
+    });
+    if (!confirmed) return;
     const button = document.getElementById("sekatanSubmit");
     state.busy = true;
     if (button) button.disabled = true;
@@ -327,8 +399,15 @@
   }
 
   async function endSekatan(sekatanId, name) {
-    const note = window.prompt(`Tamatkan sekatan ${name || ""} sekarang?\nCatatan (pilihan):`, "");
-    if (note === null) return;
+    const note = await dialog({
+      icon: "🔓",
+      tone: "green",
+      title: "Tamatkan Sekatan?",
+      okText: "Ya, Tamatkan",
+      html: `<p>Sekatan untuk <strong>${esc(name || "pelajar ini")}</strong> akan ditamatkan sekarang. Pelajar boleh memohon outing semula.</p>`,
+      input: { placeholder: "Catatan (pilihan)" }
+    });
+    if (note === false) return;
     try {
       await apiPost("endSekatan", Object.assign(adminPayload(), { sekatan_id: sekatanId, catatan: note }));
       toast(true, "Sekatan ditamatkan.");
