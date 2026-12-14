@@ -81,7 +81,7 @@ Guard login dan confirm keluar/masuk memerlukan nama + PIN yang sepadan dengan r
 ## `OUTING_REQUESTS`
 
 ```text
-request_id | tarikh | hari | jenis_permohonan | student_id | no_matrik | nama | student_email | kelas | tujuan | lokasi | jenis_kenderaan | butiran_kenderaan | sebab_kecemasan | telefon_waris | hubungan_waris | catatan_kecemasan | masa_mohon | status | warden_approve_by | masa_approve | masa_keluar | guard_keluar_by | masa_masuk | guard_masuk_by | lewat | selfie_whatsapp | catatan | tarikh_balik | hari_balik | masa_balik_dijangka | selfie_status | selfie_file_id | selfie_url | masa_selfie | selfie_telegram_message_id | sebab_batal_pelajar | masa_batal_pelajar | dibatalkan_oleh
+request_id | tarikh | hari | jenis_permohonan | student_id | no_matrik | nama | student_email | kelas | tujuan | lokasi | jenis_kenderaan | butiran_kenderaan | sebab_kecemasan | telefon_waris | hubungan_waris | catatan_kecemasan | masa_mohon | status | warden_approve_by | masa_approve | masa_keluar | guard_keluar_by | masa_masuk | guard_masuk_by | lewat | selfie_whatsapp | catatan | tarikh_balik | hari_balik | masa_balik_dijangka | selfie_status | selfie_file_id | selfie_url | masa_selfie | selfie_telegram_message_id | sebab_batal_pelajar | masa_batal_pelajar | dibatalkan_oleh | masa_keluar_dirancang | sebab_tutup_admin | masa_tutup_admin | ditutup_oleh | lokasi_lat | lokasi_lng
 ```
 
 Jenis permohonan:
@@ -101,10 +101,15 @@ Status lifecycle:
 - `DIBATALKAN_PELAJAR`
 - `KELUAR`
 - `SELESAI`
+- `DITUTUP_ADMIN` (14 Dis 2026)
 
 Status aktif yang menghalang duplicate request ialah `MENUNGGU_KELULUSAN`, `DILULUSKAN_WARDEN` dan `KELUAR`. `SELESAI`, `DITOLAK_WARDEN` dan `DIBATALKAN_PELAJAR` tidak menghalang permohonan baharu. `DIBATALKAN_PELAJAR` ialah status terminal/non-active berlabel `Dibatalkan oleh Pelajar`; ia tidak dianggap outing selesai/berjaya atau sedang keluar. Backend menjalankan fresh active-check dan append dalam satu `ScriptLock`, jadi perlindungan tidak bergantung pada lock UI frontend sahaja.
 
 `submitRequest` mengesahkan status awal sebelum persistence. `appendObjectRow_` memetakan setiap nilai berdasarkan nama dan susunan header sebenar `OUTING_REQUESTS`, kemudian row dibaca semula untuk mengesahkan status persisted. Blank atau status tidak sah ditolak daripada persistence; jika rekod legacy masih mempunyai status kosong/tidak dikenali, UI memaparkan `Status Tidak Diketahui` dan tidak menganggapnya pending.
+
+`DITUTUP_ADMIN` ialah status terminal yang hanya boleh ditetapkan Admin melalui `closeRequestByAdmin` daripada `KELUAR`, untuk pelajar yang tidak akan kembali (cth dibuang/tarik diri). Ia bukan `SELESAI`, tidak dikira dalam senarai aktif/urgency, dan dianggap tamat untuk pulang asrama. Kolum: `sebab_tutup_admin` (5–300 aksara), `masa_tutup_admin`, `ditutup_oleh`; `lewat` dikira semasa tutup; audit `ADMIN_CLOSE_REQUEST`.
+
+Kolum 14 Dis 2026: `masa_keluar_dirancang` (HH:mm, wajib jika `OUTING_TYPES.require_departure_time` true); `lokasi_lat`/`lokasi_lng` (6 titik perpuluhan, wajib untuk `LI_KELUAR_ASRAMA` sahaja, tidak dibawa ke public monitoring).
 
 Kolum pembatalan Pelajar:
 
@@ -167,7 +172,7 @@ Operational POST `getTodayRecords` kekal berasingan. Selepas credential disahkan
 ## `OUTING_TYPES` — authoritative production configuration
 
 ```text
-type_code | display_name | description | active | sort_order | allowed_days | application_open_time | application_close_time | fixed_return_time | same_day_only | require_leave_date | require_return_date | require_return_time | require_guardian_phone | require_guardian_relation | require_emergency_reason | require_purpose | require_location | require_vehicle | require_warden_approval | require_selfie | config_version | created_at | created_by | updated_at | updated_by | departure_allowed_days | earliest_departure_time | application_open_date | application_close_date
+type_code | display_name | description | active | sort_order | allowed_days | application_open_time | application_close_time | fixed_return_time | same_day_only | require_leave_date | require_return_date | require_return_time | require_guardian_phone | require_guardian_relation | require_emergency_reason | require_purpose | require_location | require_vehicle | require_warden_approval | require_selfie | config_version | created_at | created_by | updated_at | updated_by | departure_allowed_days | earliest_departure_time | application_open_date | application_close_date | require_departure_time
 ```
 
 `setupAdminOutingConfigV200()` mencipta tab ini secara idempotent dan seed lima jenis sedia ada. `type_code` ialah identifier immutable: migration tidak menamakan semula atau menimpa row yang sudah wujud. `allowed_days` menentukan hari permohonan boleh dihantar, manakala `departure_allowed_days` menentukan hari pelajar dibenarkan keluar. Kedua-duanya menggunakan nama hari BM uppercase dipisahkan koma. `application_open_time`, `application_close_time`, `fixed_return_time` dan `earliest_departure_time` ialah nilai masa sahaja yang dibaca sebagai canonical `HH:mm` menggunakan `Asia/Kuala_Lumpur`. Open/close time ialah optional; blank bermaksud tiada threshold tetapi `allowed_days` tetap enforced. Explicit empty-string update membersihkan cell melalui `clearContent()` supaya blank tidak menjadi `00:00`, `12:00` atau masa semasa. Nilai `earliest_departure_time` kosong bermaksud tiada masa minimum dikonfigurasi. Nilai boolean disimpan sebagai boolean Sheet.

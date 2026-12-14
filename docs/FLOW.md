@@ -223,6 +223,7 @@ DILULUSKAN_WARDEN
   -> DIBATALKAN_PELAJAR oleh Pelajar
 KELUAR
   -> SELESAI
+  -> DITUTUP_ADMIN oleh Admin (pelajar tidak akan kembali; sebab wajib)
 ```
 
 `DIBATALKAN_PELAJAR` ialah terminal/non-active dan berlabel `Dibatalkan oleh Pelajar`; ia tidak boleh beralih ke `KELUAR`/`SELESAI`. `lewat` ialah flag tambahan. Label kontekstual frontend tidak menukar nilai status backend. Bukti pulang menggunakan `selfie_status` yang berasingan; penghantaran selfie tidak memperkenalkan status lifecycle utama baharu.

@@ -2,6 +2,20 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v2.4.9 — 14 Disember 2026
+
+| Item | Status |
+|---|---|
+| GAS production Version 20 (masa keluar, Tutup Rekod, pin peta) | PASS — deployed, endpoint menjawab |
+| Frontend `main` v2.4.9 / cache r26 di GitHub Pages | PASS |
+| Carian peta, pin dan GPS di Chrome PC | PASS — diuji bersama pengguna |
+| Permohonan sebenar dengan pin / masa keluar; kad Warden & Telegram dengan data sebenar | NOT VERIFIED |
+| Admin Tutup Rekod pada rekod sebenar | NOT VERIFIED |
+| Popup 3D di flow Guard Keluar/Masuk & LI Luar di fon | NOT VERIFIED |
+| Scroll di atas peta menggerakkan peta, bukan page | Isu diketahui, belum dibaiki |
+
+Butiran: [Changelog 2026-12-14](CHANGELOG.md).
+
 ## Modul LI Luar — 11 Disember 2026
 
 | Item | Status |
