@@ -14,32 +14,32 @@
     style.id = STYLE_ID;
     style.textContent = `
 .itu-dlg-bg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;
-  background:rgba(8,22,15,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);perspective:1100px;
+  background:rgba(14,34,48,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);perspective:1100px;
   animation:ituDlgFade .25s ease-out both}
 .itu-dlg{width:min(420px,100%);max-height:88vh;overflow:auto;border-radius:22px;padding:22px 22px 18px;text-align:center;
-  background:linear-gradient(160deg,#ffffff 0%,#eef6f0 100%);color:#17261f;
+  background:linear-gradient(160deg,#ffffff 0%,#eef2f4 100%);color:#152e40;
   box-shadow:0 30px 60px -12px rgba(0,0,0,.45),0 18px 36px -18px rgba(23,38,31,.55),inset 0 1px 0 rgba(255,255,255,.9);
-  border:1px solid rgba(46,125,50,.18);transform-origin:50% 30%;transform-style:preserve-3d;
+  border:1px solid rgba(21,46,64,.18);transform-origin:50% 30%;transform-style:preserve-3d;
   animation:ituDlgIn .55s cubic-bezier(.2,1.25,.35,1) both}
 .itu-dlg.closing{animation:ituDlgOut .22s ease-in both}
 .itu-dlg-bg.closing{animation:ituDlgFadeOut .22s ease-in both}
 .itu-dlg-icon{width:64px;height:64px;margin:-2px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:30px;color:#fff;
-  background:radial-gradient(circle at 30% 25%,#66bb6a,#1b5e20);box-shadow:0 10px 22px -6px rgba(27,94,32,.6),inset 0 -4px 8px rgba(0,0,0,.18);
+  background:radial-gradient(circle at 30% 25%,#2f5a78,#152e40);color:#ceff52;box-shadow:0 10px 22px -6px rgba(21,46,64,.6),inset 0 -4px 8px rgba(0,0,0,.18);
   animation:ituDlgIcon .7s .15s cubic-bezier(.2,1.4,.4,1) both}
-.itu-dlg.red .itu-dlg-icon{background:radial-gradient(circle at 30% 25%,#ef5350,#8e1b1b);box-shadow:0 10px 22px -6px rgba(142,27,27,.6),inset 0 -4px 8px rgba(0,0,0,.18)}
-.itu-dlg h3{margin:0 0 8px;font-size:1.15rem;font-weight:800;color:#17261f;-webkit-text-fill-color:#17261f}
-.itu-dlg-msg{margin:0 0 16px;font-size:.98rem;line-height:1.5;color:#33463b;-webkit-text-fill-color:#33463b;white-space:pre-line;word-break:break-word}
+.itu-dlg.red .itu-dlg-icon{color:#fff;background:radial-gradient(circle at 30% 25%,#ef5350,#8e1b1b);box-shadow:0 10px 22px -6px rgba(142,27,27,.6),inset 0 -4px 8px rgba(0,0,0,.18)}
+.itu-dlg h3{margin:0 0 8px;font-size:1.15rem;font-weight:800;color:#152e40;-webkit-text-fill-color:#152e40}
+.itu-dlg-msg{margin:0 0 16px;font-size:.98rem;line-height:1.5;color:#33495a;-webkit-text-fill-color:#33495a;white-space:pre-line;word-break:break-word}
 .itu-dlg textarea{width:100%;box-sizing:border-box;min-height:74px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:1px solid #b9d3c1;
   font:inherit;color:#17261f;-webkit-text-fill-color:#17261f;background:#fff;resize:vertical}
-.itu-dlg textarea:focus{outline:none;border-color:#2e7d32;box-shadow:0 0 0 3px rgba(46,125,50,.2)}
+.itu-dlg textarea:focus{outline:none;border-color:#152e40;box-shadow:0 0 0 3px rgba(206,255,82,.45)}
 .itu-dlg-foot{display:flex;gap:10px}
 .itu-dlg-foot button{flex:1;min-height:46px;border-radius:14px;border:0;font:inherit;font-weight:800;cursor:pointer;
   transition:transform .12s ease,box-shadow .2s ease,filter .2s ease}
 .itu-dlg-foot button:active{transform:translateY(2px) scale(.98)}
 .itu-dlg-cancel{background:#e7efe9;color:#24382d;-webkit-text-fill-color:#24382d;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
-.itu-dlg-ok{background:linear-gradient(180deg,#2e7d32,#1b5e20);color:#fff;-webkit-text-fill-color:#fff;
-  box-shadow:0 8px 16px -6px rgba(27,94,32,.7),inset 0 -3px 0 rgba(0,0,0,.18)}
-.itu-dlg.red .itu-dlg-ok{background:linear-gradient(180deg,#d32f2f,#8e1b1b);box-shadow:0 8px 16px -6px rgba(142,27,27,.7),inset 0 -3px 0 rgba(0,0,0,.18)}
+.itu-dlg-ok{background:linear-gradient(180deg,#d8ff70,#ceff52);color:#152e40;-webkit-text-fill-color:#152e40;
+  box-shadow:0 8px 16px -6px rgba(140,180,40,.7),inset 0 -3px 0 rgba(0,0,0,.12)}
+.itu-dlg.red .itu-dlg-ok{background:linear-gradient(180deg,#d32f2f,#8e1b1b);color:#fff;-webkit-text-fill-color:#fff;box-shadow:0 8px 16px -6px rgba(142,27,27,.7),inset 0 -3px 0 rgba(0,0,0,.18)}
 .itu-dlg-ok:hover{filter:brightness(1.08)}
 @keyframes ituDlgFade{from{opacity:0}to{opacity:1}}
 @keyframes ituDlgFadeOut{from{opacity:1}to{opacity:0}}
