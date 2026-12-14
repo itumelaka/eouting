@@ -140,7 +140,7 @@ test("r20 audit remains green under the r21 cache while display version remains 
   assert.match(html, /assets\/style\.css\?v=2\.4\.0-r26/);
   assert.match(html, /assets\/app\.js\?v=2\.4\.0-r26/);
   assert.match(worker, /eouting-cache-v2\.4\.0-r26/);
-  assert.match(html, /eOuting ITU • v2\.4\.0/);
+  assert.match(html, /eOuting ITU • v2\.4\.9/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r19/);
 });
 

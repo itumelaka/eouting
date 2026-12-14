@@ -160,7 +160,7 @@ test("successful access audit contains actor and context but no sensitive contac
 });
 
 test("contact access has no lifecycle, approval, Telegram, SMS or WhatsApp mutation path", () => {
-  const row = request({ status: "DILULUSKAN_WARDEN", warden_approve_by: "Warden Lama", masa_approve: "2026-08-22 09:00:00" });
+  const row = request({ status: "DILULUSKAN_WARDEN", warden_approve_by: "Warden Lama", masa_approve: "2026-12-14 09:00:00" });
   const before = JSON.stringify(row);
   const f = fixture(row);
   access(f);
