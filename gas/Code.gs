@@ -562,6 +562,10 @@ function doPost(e) {
     if (action === "closeLiLuarByWarden") return jsonResponse(closeLiLuarByWarden(payload));
     if (action === "getLiLuarAdminStudents") return jsonResponse(getLiLuarAdminStudents(payload));
     if (action === "setLiLuarStudent") return jsonResponse(setLiLuarStudent(payload));
+    if (action === "getSekatanAdmin") return jsonResponse(getSekatanAdmin(payload));
+    if (action === "createSekatan") return jsonResponse(createSekatan(payload));
+    if (action === "endSekatan") return jsonResponse(endSekatan(payload));
+    if (action === "getSekatanStatus") return jsonResponse(getSekatanStatus(payload));
     return errorResponse("Unknown action.");
   } catch (error) {
     return errorResponse(error.message || "Server error.");
@@ -2507,6 +2511,8 @@ if (!studentId || !noMatrik) {
   if (!student || !isActive_(student.status)) {
     throw new Error("Pelajar tidak dijumpai atau tidak aktif.");
   }
+
+  assertNotSekatan_(student, requestType);
 
 const requiresWardenApproval = !submissionConfig || submissionConfig.require_warden_approval;
 const computedInitialStatus = validateInitialRequestStatus_(
@@ -8270,4 +8276,302 @@ function installLiLuarMidnightTrigger() {
   ScriptApp.newTrigger("liLuarMidnightCheck").timeBased().atHour(0).nearMinute(5).everyDays(1)
     .inTimezone("Asia/Kuala_Lumpur").create();
   return "Trigger LI Luar 12 malam dipasang.";
+}
+
+// =====================================================================
+// SEKATAN PELAJAR (14 Dis 2026)
+// Admin menyekat pelajar daripada memohon outing / pulang bermalam untuk
+// satu tempoh. Kecemasan dan Cuti Semester TIDAK disekat. Data dalam tab
+// SEKATAN. Permohonan pending sedia ada tidak diusik.
+// =====================================================================
+const SEKATAN_SHEET = "SEKATAN";
+const SEKATAN_HEADERS = [
+  "sekatan_id", "student_id", "nama", "kelas", "tarikh_mula", "tarikh_tamat", "sebab",
+  "status", "dikenakan_oleh", "masa_dikenakan", "ditamatkan_oleh", "masa_ditamatkan", "catatan_tamat"
+];
+const SEKATAN_STATUS = { active: "AKTIF", ended: "TAMAT", endedEarly: "DITAMATKAN_AWAL" };
+const SEKATAN_ALLOWED_TYPES = ["KECEMASAN", "CUTI_SEMESTER"];
+const SEKATAN_MAX_BATCH = 100;
+
+function getSekatanSheet_() {
+  const sheet = getSheet_(SEKATAN_SHEET);
+  ensureHeaders_(sheet, SEKATAN_HEADERS);
+  return sheet;
+}
+
+function sekatanText_(value) {
+  if (Object.prototype.toString.call(value) === "[object Date]" && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, "Asia/Kuala_Lumpur", "yyyy-MM-dd HH:mm:ss");
+  }
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+function sekatanToday_() {
+  return formatDate_(new Date());
+}
+
+function sekatanRecord_(row) {
+  return {
+    sekatan_id: sekatanText_(row.sekatan_id),
+    student_id: sekatanText_(row.student_id),
+    nama: sekatanText_(row.nama),
+    kelas: sekatanText_(row.kelas),
+    tarikh_mula: normalizeDateKey_(row.tarikh_mula),
+    tarikh_tamat: normalizeDateKey_(row.tarikh_tamat),
+    sebab: sekatanText_(row.sebab),
+    status: sekatanText_(row.status).toUpperCase(),
+    dikenakan_oleh: sekatanText_(row.dikenakan_oleh),
+    masa_dikenakan: sekatanText_(row.masa_dikenakan),
+    ditamatkan_oleh: sekatanText_(row.ditamatkan_oleh),
+    masa_ditamatkan: sekatanText_(row.masa_ditamatkan),
+    catatan_tamat: sekatanText_(row.catatan_tamat)
+  };
+}
+
+// AKTIF = sedang berkuat kuasa; AKAN_DATANG = belum mula; selain itu tamat.
+function sekatanState_(record, today) {
+  if (record.status !== SEKATAN_STATUS.active) return record.status || SEKATAN_STATUS.ended;
+  if (record.tarikh_tamat && record.tarikh_tamat < today) return SEKATAN_STATUS.ended;
+  if (record.tarikh_mula && record.tarikh_mula > today) return "AKAN_DATANG";
+  return SEKATAN_STATUS.active;
+}
+
+function findActiveSekatanForStudent_(studentId, records, today) {
+  const key = normalizeText_(studentId);
+  const list = (records || getRowsAsObjects_(getSekatanSheet_()).map(sekatanRecord_))
+    .filter((r) => normalizeText_(r.student_id) === key && sekatanState_(r, today) === SEKATAN_STATUS.active)
+    .sort((a, b) => (b.tarikh_tamat || "").localeCompare(a.tarikh_tamat || ""));
+  return list[0] || null;
+}
+
+function formatSekatanDate_(dateKey) {
+  const m = String(dateKey || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : String(dateKey || "-");
+}
+
+function assertNotSekatan_(student, requestType) {
+  if (SEKATAN_ALLOWED_TYPES.indexOf(String(requestType || "").toUpperCase()) !== -1) return;
+  let sekatan = null;
+  try {
+    sekatan = findActiveSekatanForStudent_(student.student_id, null, sekatanToday_());
+  } catch (error) {
+    sekatan = null; // jika tab SEKATAN bermasalah, jangan ganggu flow asal
+  }
+  if (sekatan) {
+    throw new Error("Permohonan anda disekat sehingga " + formatSekatanDate_(sekatan.tarikh_tamat) +
+      " (" + (sekatan.sebab || "tindakan disiplin") + "). Hanya Kecemasan dan Cuti Semester dibenarkan. Sila hubungi Warden.");
+  }
+}
+
+function getSekatanStatus(payload) {
+  const studentId = String(payload && payload.student_id || "").trim();
+  const noMatrik = String(payload && payload.no_matrik || "").trim();
+  if (!studentId || !noMatrik) throw new Error("student_id dan no_matrik diperlukan.");
+  const student = findStudentByIdAndMatric_(studentId, noMatrik);
+  if (!student || !isActive_(student.status)) throw new Error("Pelajar tidak dijumpai atau tidak aktif.");
+  const sekatan = findActiveSekatanForStudent_(student.student_id, null, sekatanToday_());
+  return sekatan
+    ? { disekat: true, tarikh_mula: sekatan.tarikh_mula, tarikh_tamat: sekatan.tarikh_tamat,
+        sebab: sekatan.sebab, jenis_dibenarkan: SEKATAN_ALLOWED_TYPES }
+    : { disekat: false, jenis_dibenarkan: SEKATAN_ALLOWED_TYPES };
+}
+
+function getSekatanAdmin(payload) {
+  validateAdminCredentials_(payload);
+  const today = sekatanToday_();
+  const records = getRowsAsObjects_(getSekatanSheet_()).map(sekatanRecord_);
+  const students = getRowsAsObjects_(getSheet_(SHEETS.students))
+    .filter((row) => isActive_(row.status))
+    .map((row) => {
+      const active = findActiveSekatanForStudent_(row.student_id, records, today);
+      return {
+        student_id: sekatanText_(row.student_id),
+        nama: sekatanText_(row.nama),
+        kelas: sekatanText_(row.kelas),
+        disekat: Boolean(active),
+        tarikh_tamat: active ? active.tarikh_tamat : ""
+      };
+    })
+    .sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+  const list = records
+    .map((r) => Object.assign({}, r, { keadaan: sekatanState_(r, today) }))
+    .sort((a, b) => {
+      const rank = (k) => (k === SEKATAN_STATUS.active ? 0 : k === "AKAN_DATANG" ? 1 : 2);
+      return rank(a.keadaan) - rank(b.keadaan) || b.masa_dikenakan.localeCompare(a.masa_dikenakan);
+    })
+    .slice(0, 300);
+  return { today: today, students: students, sekatan: list };
+}
+
+function createSekatan(payload) {
+  const admin = validateAdminCredentials_(payload);
+  const adminName = (admin && (admin.nama_admin || admin.admin_id)) || "Admin";
+  let ids = payload && payload.student_ids;
+  if (typeof ids === "string") {
+    try { ids = JSON.parse(ids); } catch (e) { ids = ids.split(","); }
+  }
+  ids = (Array.isArray(ids) ? ids : []).map((id) => String(id || "").trim()).filter(Boolean);
+  ids = ids.filter((id, index) => ids.indexOf(id) === index);
+  if (!ids.length) throw new Error("Pilih sekurang-kurangnya seorang pelajar.");
+  if (ids.length > SEKATAN_MAX_BATCH) throw new Error("Maksimum " + SEKATAN_MAX_BATCH + " pelajar sekali gus.");
+
+  const today = sekatanToday_();
+  const mula = normalizeDateKey_(payload.tarikh_mula) || today;
+  const tamat = normalizeDateKey_(payload.tarikh_tamat);
+  const sebab = String(payload.sebab || "").trim().slice(0, 300);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(mula) || !/^\d{4}-\d{2}-\d{2}$/.test(tamat)) {
+    throw new Error("Tarikh mula dan tarikh tamat diperlukan.");
+  }
+  if (tamat < mula) throw new Error("Tarikh tamat mesti sama atau selepas tarikh mula.");
+  if (tamat < today) throw new Error("Tarikh tamat sudah berlalu.");
+  if (sebab.length < 3) throw new Error("Sebab sekatan wajib diisi.");
+
+  const result = withScriptLock_(function () {
+    const sheet = getSekatanSheet_();
+    const records = getRowsAsObjects_(sheet).map(sekatanRecord_);
+    const studentRows = getRowsAsObjects_(getSheet_(SHEETS.students));
+    const created = [];
+    const skipped = [];
+    const timestamp = now_();
+    ids.forEach((id, index) => {
+      const student = studentRows.find((row) => normalizeText_(row.student_id) === normalizeText_(id));
+      if (!student || !isActive_(student.status)) {
+        skipped.push({ student_id: id, sebab: "Pelajar tidak dijumpai/tidak aktif" });
+        return;
+      }
+      const overlap = records.find((r) => normalizeText_(r.student_id) === normalizeText_(id) &&
+        ["AKTIF", "AKAN_DATANG"].indexOf(sekatanState_(r, today)) !== -1);
+      if (overlap) {
+        skipped.push({ student_id: id, nama: sekatanText_(student.nama), sebab: "Sudah ada sekatan aktif" });
+        return;
+      }
+      const record = {
+        sekatan_id: "SKT-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyyMMddHHmmss") + "-" + (index + 1),
+        student_id: sekatanText_(student.student_id),
+        nama: sekatanText_(student.nama),
+        kelas: sekatanText_(student.kelas),
+        tarikh_mula: mula,
+        tarikh_tamat: tamat,
+        sebab: sebab,
+        status: SEKATAN_STATUS.active,
+        dikenakan_oleh: adminName,
+        masa_dikenakan: timestamp
+      };
+      appendObjectRow_(sheet, SEKATAN_HEADERS, record);
+      appendAuditLog("SEKATAN_DIKENAKAN", "", "Admin", adminName,
+        JSON.stringify({ sekatan_id: record.sekatan_id, tarikh_mula: mula, tarikh_tamat: tamat }), "SEKATAN", record.student_id);
+      created.push({ sekatan_id: record.sekatan_id, student_id: record.student_id, nama: record.nama, kelas: record.kelas });
+    });
+    return { created: created, skipped: skipped };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+
+  if (result.created.length) {
+    const lines = result.created.map((s, i) => (i + 1) + ". " + safeTelegramCaptionValue_(s.nama) +
+      " (" + safeTelegramCaptionValue_(s.kelas) + ")");
+    sendTelegramMessage_(["⛔ SEKATAN OUTING DIKENAKAN", "",
+      "Tempoh: " + formatSekatanDate_(mula) + " hingga " + formatSekatanDate_(tamat),
+      "Sebab: " + safeTelegramCaptionValue_(sebab),
+      "Oleh: " + safeTelegramCaptionValue_(adminName),
+      "Disekat: Outing & Pulang Bermalam (Kecemasan/Cuti Semester dibenarkan)",
+      ""].concat(lines).join("\n"));
+  }
+  ensureSekatanDailyTrigger_();
+  return { ok: true, created: result.created, skipped: result.skipped };
+}
+
+function endSekatan(payload) {
+  const admin = validateAdminCredentials_(payload);
+  const adminName = (admin && (admin.nama_admin || admin.admin_id)) || "Admin";
+  const sekatanId = String(payload && payload.sekatan_id || "").trim();
+  const catatan = String(payload && payload.catatan || "").trim().slice(0, 300);
+  if (!sekatanId) throw new Error("sekatan_id diperlukan.");
+  const today = sekatanToday_();
+  const ended = withScriptLock_(function () {
+    const sheet = getSekatanSheet_();
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map((h) => String(h).trim());
+    const idIndex = headers.indexOf("sekatan_id");
+    for (let i = 1; i < values.length; i += 1) {
+      if (String(values[i][idIndex]).trim() !== sekatanId) continue;
+      const row = {};
+      headers.forEach((h, idx) => { row[h] = values[i][idx]; });
+      const record = sekatanRecord_(row);
+      const keadaan = sekatanState_(record, today);
+      if (keadaan !== SEKATAN_STATUS.active && keadaan !== "AKAN_DATANG") {
+        throw new Error("Sekatan ini sudah tamat.");
+      }
+      const timestamp = now_();
+      updateRowByHeaders_(sheet, i + 1, {
+        status: SEKATAN_STATUS.endedEarly,
+        ditamatkan_oleh: adminName,
+        masa_ditamatkan: timestamp,
+        catatan_tamat: catatan || "Ditamatkan awal oleh Admin"
+      });
+      appendAuditLog("SEKATAN_DITAMATKAN_AWAL", "", "Admin", adminName,
+        JSON.stringify({ sekatan_id: sekatanId, catatan: catatan }), "SEKATAN", record.student_id);
+      return record;
+    }
+    throw new Error("Rekod sekatan tidak dijumpai.");
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+  sendTelegramMessage_(["✅ SEKATAN OUTING DITAMATKAN AWAL", "",
+    "Pelajar: " + safeTelegramCaptionValue_(ended.nama) + " (" + safeTelegramCaptionValue_(ended.kelas) + ")",
+    "Tempoh asal: " + formatSekatanDate_(ended.tarikh_mula) + " hingga " + formatSekatanDate_(ended.tarikh_tamat),
+    "Oleh: " + safeTelegramCaptionValue_(adminName),
+    catatan ? "Catatan: " + safeTelegramCaptionValue_(catatan) : ""].filter(Boolean).join("\n"));
+  return { ok: true, sekatan_id: sekatanId };
+}
+
+// Dijalankan setiap hari ~12:15 pagi: tandakan sekatan yang tamat tempoh + Telegram.
+function sekatanDailyCheck() {
+  const today = sekatanToday_();
+  const finished = withScriptLock_(function () {
+    const sheet = getSekatanSheet_();
+    const values = sheet.getDataRange().getValues();
+    if (values.length < 2) return [];
+    const headers = values[0].map((h) => String(h).trim());
+    const list = [];
+    for (let i = 1; i < values.length; i += 1) {
+      const row = {};
+      headers.forEach((h, idx) => { row[h] = values[i][idx]; });
+      const record = sekatanRecord_(row);
+      if (record.status === SEKATAN_STATUS.active && record.tarikh_tamat && record.tarikh_tamat < today) {
+        updateRowByHeaders_(sheet, i + 1, {
+          status: SEKATAN_STATUS.ended,
+          ditamatkan_oleh: "SISTEM",
+          masa_ditamatkan: now_(),
+          catatan_tamat: "Tamat tempoh"
+        });
+        appendAuditLog("SEKATAN_TAMAT_TEMPOH", "", "System", "SISTEM",
+          JSON.stringify({ sekatan_id: record.sekatan_id }), "SEKATAN", record.student_id);
+        list.push(record);
+      }
+    }
+    return list;
+  }, "Sekatan sedang diproses.");
+  if (finished.length) {
+    const lines = finished.map((s, i) => (i + 1) + ". " + safeTelegramCaptionValue_(s.nama) +
+      " (" + safeTelegramCaptionValue_(s.kelas) + ") — tamat " + formatSekatanDate_(s.tarikh_tamat));
+    sendTelegramMessage_(["🔓 SEKATAN OUTING TAMAT TEMPOH", "",
+      "Pelajar berikut boleh memohon outing semula:", ""].concat(lines).join("\n"));
+  }
+  return { ok: true, count: finished.length };
+}
+
+function ensureSekatanDailyTrigger_() {
+  try {
+    const exists = ScriptApp.getProjectTriggers()
+      .some((trigger) => trigger.getHandlerFunction() === "sekatanDailyCheck");
+    if (!exists) installSekatanDailyTrigger();
+  } catch (error) {
+    // Jika tiada kebenaran, jalankan installSekatanDailyTrigger secara manual dalam editor GAS.
+  }
+}
+
+function installSekatanDailyTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === "sekatanDailyCheck")
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger("sekatanDailyCheck").timeBased().atHour(0).nearMinute(15).everyDays(1)
+    .inTimezone("Asia/Kuala_Lumpur").create();
+  return "Trigger Sekatan harian dipasang.";
 }
