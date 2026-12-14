@@ -82,11 +82,29 @@
     try {
       const L = await loadLeaflet();
       if (!state.map) {
-        state.map = L.map(container, { zoomControl: true }).setView(DEFAULT_CENTER, 12);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        // Scroll tetikus/jari atas peta mesti scroll page: zoom guna butang +/- atau cubit; di fon, satu jari = scroll page.
+        state.map = L.map(container, {
+          zoomControl: true,
+          scrollWheelZoom: false,
+          dragging: !L.Browser.mobile,
+          tap: false
+        }).setView(DEFAULT_CENTER, 12);
+        const streetLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "&copy; OpenStreetMap"
-        }).addTo(state.map);
+        });
+        // Satelit percuma (Esri World Imagery) + label jalan/tempat di atasnya.
+        const satelliteLayer = L.layerGroup([
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19,
+            attribution: "Imej &copy; Esri"
+          }),
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19
+          })
+        ]);
+        streetLayer.addTo(state.map);
+        L.control.layers({ "Peta": streetLayer, "Satelit": satelliteLayer }, null, { position: "topright", collapsed: false }).addTo(state.map);
         state.map.on("click", function (event) { setPin(event.latlng.lat, event.latlng.lng); });
         if (state.lat !== null) setPin(state.lat, state.lng);
       }
