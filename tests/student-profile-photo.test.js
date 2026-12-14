@@ -472,7 +472,7 @@ test("Warden and Guard operational cards render compact photos and neutral place
 test("Admin thumbnail removal requires confirmation, authentication and a safe audit", () => {
   assert.match(app, /data-admin-student-photo-remove/);
   const clientRemoval = extractFunction(app, "removeAdminStudentProfilePhoto", "setupStaffPinFields");
-  assert.match(clientRemoval, /window\.confirm/);
+  assert.match(clientRemoval, /confirmDialogV247\(/);
   assert.match(clientRemoval, /buildAdminCredentialPayloadV200/);
   const serverRemoval = extractFunction(gas, "removeStudentProfilePhoto", "getTodayRecords");
   assert.match(serverRemoval, /validateAdminCredentials_/);
