@@ -1883,6 +1883,7 @@ function renderAdminMonitoringV210(options) {
         <div><dt>Mohon</dt><dd>${escapeHtml(formatAdminMonitoringRequestV210(row))}</dd></div>
         <div><dt>Keluar</dt><dd>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</dd></div>
         <div><dt>Jangka Pulang</dt><dd>${escapeHtml(formatAdminExpectedReturnV210(row))}</dd></div>
+        ${typeof locationPinLinkHtmlV249 === "function" && locationPinLinkHtmlV249(row) ? `<div><dt>Pin Lokasi</dt><dd>${locationPinLinkHtmlV249(row)}</dd></div>` : ""}
       </dl>
       ${isOut && typeof adminCloseRequestButtonV247 === "function" ? adminCloseRequestButtonV247(row) : ""}
     </article>`;
@@ -1917,7 +1918,7 @@ function renderAdminMasterV210() {
     const typeLabel = typeof requestTypeLabel === "function"
       ? requestTypeLabel(row.jenis_permohonan)
       : (REQUEST_TYPE_LABEL[row.jenis_permohonan] || row.jenis_permohonan);
-    return `<tr><td><strong>${escapeHtml(row.nama)}</strong><small>${escapeHtml(row.no_matrik || row.student_id || "")}</small></td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(typeLabel)}</td><td>${escapeHtml(formatDisplayDate(row.tarikh || row.masa_mohon))}</td><td>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</td><td>${escapeHtml(row.masa_masuk ? formatDisplayDateTime(row.masa_masuk) : "-")}</td><td>${escapeHtml(adminMonitoringStatusLabelV210(row.status, row))}</td><td>${escapeHtml(row.duration || "-")}</td><td><button class="secondary-action compact-action" type="button" data-master-details="${id}">Lihat Butiran</button></td></tr><tr class="admin-master-details" id="admin-master-details-${id}" hidden><td colspan="9"><strong>${escapeHtml(row.request_id)}</strong> · Tujuan: ${escapeHtml(row.tujuan || "-")} · Lokasi: ${escapeHtml(row.lokasi || "-")} · Kenderaan: ${escapeHtml([row.jenis_kenderaan, row.butiran_kenderaan].filter(Boolean).join(" / ") || "-")} · ${escapeHtml(approvalActorLabel(row))}: ${escapeHtml(row.warden_approve_by || "-")} · Keluar oleh: ${escapeHtml(row.guard_keluar_by || "-")} · Masuk oleh: ${escapeHtml(row.guard_masuk_by || "-")}${row.sebab_batal_pelajar ? ` · Sebab: ${escapeHtml(row.sebab_batal_pelajar)}` : ""}${row.sebab_tutup_admin ? ` · Ditutup oleh ${escapeHtml(row.ditutup_oleh || "Admin")}: ${escapeHtml(row.sebab_tutup_admin)}` : ""}</td></tr>`;
+    return `<tr><td><strong>${escapeHtml(row.nama)}</strong><small>${escapeHtml(row.no_matrik || row.student_id || "")}</small></td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(typeLabel)}</td><td>${escapeHtml(formatDisplayDate(row.tarikh || row.masa_mohon))}</td><td>${escapeHtml(row.masa_keluar ? formatDisplayDateTime(row.masa_keluar) : "-")}</td><td>${escapeHtml(row.masa_masuk ? formatDisplayDateTime(row.masa_masuk) : "-")}</td><td>${escapeHtml(adminMonitoringStatusLabelV210(row.status, row))}</td><td>${escapeHtml(row.duration || "-")}</td><td><button class="secondary-action compact-action" type="button" data-master-details="${id}">Lihat Butiran</button></td></tr><tr class="admin-master-details" id="admin-master-details-${id}" hidden><td colspan="9"><strong>${escapeHtml(row.request_id)}</strong> · Tujuan: ${escapeHtml(row.tujuan || "-")} · Lokasi: ${escapeHtml(row.lokasi || "-")} · Kenderaan: ${escapeHtml([row.jenis_kenderaan, row.butiran_kenderaan].filter(Boolean).join(" / ") || "-")} · ${escapeHtml(approvalActorLabel(row))}: ${escapeHtml(row.warden_approve_by || "-")} · Keluar oleh: ${escapeHtml(row.guard_keluar_by || "-")} · Masuk oleh: ${escapeHtml(row.guard_masuk_by || "-")}${row.sebab_batal_pelajar ? ` · Sebab: ${escapeHtml(row.sebab_batal_pelajar)}` : ""}${row.sebab_tutup_admin ? ` · Ditutup oleh ${escapeHtml(row.ditutup_oleh || "Admin")}: ${escapeHtml(row.sebab_tutup_admin)}` : ""}${typeof locationPinLinkHtmlV249 === "function" && locationPinLinkHtmlV249(row) ? ` · ${locationPinLinkHtmlV249(row)}` : ""}</td></tr>`;
   }).join("") : '<tr><td colspan="9">Tiada rekod sepadan.</td></tr>';
   els.adminMasterPage.textContent = `Halaman ${adminMasterV210.page || 1} daripada ${adminMasterV210.total_pages || 1}`;
   els.adminMasterPrev.disabled = (adminMasterV210.page || 1) <= 1;
@@ -9706,6 +9707,18 @@ function formatShortDateTimeV241(value) {
   return `${Number(parts.day)} ${BM_MONTHS_SHORT_V241[Number(parts.month) - 1]}, ${formatDisplayTime(date)}`;
 }
 
+// Link Google Maps daripada pin lokasi pelajar (lokasi_lat/lokasi_lng); kosong jika tiada pin sah.
+function locationPinLinkHtmlV249(record) {
+  if (!record) return "";
+  const latText = String(record.lokasi_lat === undefined || record.lokasi_lat === null ? "" : record.lokasi_lat).trim();
+  const lngText = String(record.lokasi_lng === undefined || record.lokasi_lng === null ? "" : record.lokasi_lng).trim();
+  const lat = Number(latText);
+  const lng = Number(lngText);
+  if (!latText || !lngText || !Number.isFinite(lat) || !Number.isFinite(lng)) return "";
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat.toFixed(6) + "," + lng.toFixed(6))}`;
+  return `<a class="location-pin-link" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">📍 Buka di Google Maps</a>`;
+}
+
 // Masa dirancang keluar (jika pelajar isi) dan masa dijangka pulang untuk jenis bukan bermalam/semester.
 function plannedTimingDetailHtmlV241(record) {
   if (!record) return "";
@@ -9714,11 +9727,9 @@ function plannedTimingDetailHtmlV241(record) {
   if (plannedDeparture) {
     lines.push(`<strong>Masa Dirancang Keluar:</strong> ${escapeHtml(formatExpectedReturnTime(plannedDeparture))}`);
   }
-  const pinLat = Number(record.lokasi_lat);
-  const pinLng = Number(record.lokasi_lng);
-  if (String(record.lokasi_lat || "").trim() && String(record.lokasi_lng || "").trim() && Number.isFinite(pinLat) && Number.isFinite(pinLng)) {
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinLat.toFixed(6) + "," + pinLng.toFixed(6))}`;
-    lines.push(`<strong>Pin Lokasi:</strong> <a class="location-pin-link" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">📍 Buka di Google Maps</a>`);
+  const pinLink = locationPinLinkHtmlV249(record);
+  if (pinLink) {
+    lines.push(`<strong>Pin Lokasi:</strong> ${pinLink}`);
   }
   const type = record.jenis_permohonan;
   if (type !== REQUEST_TYPE.overnight && type !== REQUEST_TYPE.semester) {

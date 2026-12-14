@@ -64,3 +64,20 @@ test("pin is wired into submission, readiness, warden card and Telegram; public 
   assert.match(indexSource, /id="locationPinField" hidden/);
   assert.ok(indexSource.indexOf("assets/lokasi-pin.js") < indexSource.indexOf("assets/app.js"));
 });
+
+test("Admin monitoring and master records show the Google Maps link; Guard card does not", () => {
+  const helperSource = sourceBetween(appSource, "function locationPinLinkHtmlV249", "// Masa dirancang keluar");
+  const context = { escapeHtml: (value) => String(value) };
+  vm.createContext(context);
+  vm.runInContext(helperSource, context);
+  assert.match(context.locationPinLinkHtmlV249({ lokasi_lat: "2.3006", lokasi_lng: "102.2152" }), /google\.com\/maps\/search\/\?api=1&query=2\.300600%2C102\.215200/);
+  assert.equal(context.locationPinLinkHtmlV249({ lokasi_lat: "", lokasi_lng: "" }), "");
+  assert.equal(context.locationPinLinkHtmlV249({ lokasi_lat: "abc", lokasi_lng: "1" }), "");
+  const monitoring = sourceBetween(appSource, "function renderAdminMonitoringV210", "async function loadAdminMasterV210");
+  assert.match(monitoring, /<dt>Pin Lokasi<\/dt>/);
+  const master = sourceBetween(appSource, "function renderAdminMasterV210", "admin-master-details");
+  assert.ok(master.length > 0);
+  assert.match(appSource, /locationPinLinkHtmlV249\(row\) \? ` · \$\{locationPinLinkHtmlV249\(row\)\}`/);
+  const guardCard = sourceBetween(appSource, "function guardOperationalCard", "function ");
+  assert.doesNotMatch(guardCard, /locationPinLinkHtmlV249/);
+});

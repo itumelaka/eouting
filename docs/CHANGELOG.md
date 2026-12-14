@@ -12,6 +12,7 @@ Arahan pengguna: deploy terus ke live. GAS production Version 17 → **18 → 19
 - **PR #12 / GAS v20** — **Pin lokasi peta** untuk `LI_KELUAR_ASRAMA` sahaja (`assets/lokasi-pin.js`): peta OpenStreetMap + carian Nominatim + butang GPS (percuma, tiada API key). Pin wajib (frontend + backend), disimpan `lokasi_lat`/`lokasi_lng` (6 titik perpuluhan). Kad Warden/Guard dan Telegram ada link Google Maps. Public monitoring tidak membawa koordinat.
 - Tests: 984/987 pada akhir sesi; 3 kegagalan sedia ada sebelum perubahan (r20 commit `fb54c5e` tiada dalam shallow clone, dua semakan regex sumber). Ujian baharu: `admin-close-request-v247`, `location-pin-v248`.
 - PASS live: page `v2.4.9`, endpoint GAS v19/v20 menjawab, carian peta + pin + GPS diuji pengguna di Chrome PC. NOT VERIFIED: permohonan sebenar dengan pin/masa keluar, kad Warden & Telegram dengan data sebenar, Tutup Rekod pada rekod sebenar, popup di flow Guard/LI Luar di fon.
+- **PR #14 (frontend, cache r27)** — Link 📍 Buka di Google Maps juga dipaparkan di Admin → Pemantauan (kad) dan Admin → Rekod Master (Lihat Butiran). Kad Guard sengaja tidak memaparkan pin (arahan pengguna). Tiada perubahan GAS.
 - Isu diketahui: scroll tetikus/jari di atas peta menggerakkan peta, bukan page (belum dibaiki).
 
 ## 2026-12-12 — LI Luar: langkah Android dalam mesej lokasi ditolak
