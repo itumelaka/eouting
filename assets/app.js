@@ -5214,6 +5214,17 @@ function applyStudentDateSectionLabelsV240(typeCode) {
   if (leaveDateLabel) leaveDateLabel.textContent = labels.leaveDate;
 }
 
+// 14 Dis 2026: pin lokasi peta (Google Maps) hanya untuk jenis LI tidak tinggal asrama ITU.
+const LOCATION_PIN_TYPE_CODES_V248 = ["LI_KELUAR_ASRAMA"];
+
+function isLocationPinTypeV248(typeCode) {
+  return LOCATION_PIN_TYPE_CODES_V248.includes(String(typeCode || "").trim().toUpperCase());
+}
+
+function getStudentLocationPinV248() {
+  return typeof window !== "undefined" && window.ituLocationPin ? window.ituLocationPin.getValue() : null;
+}
+
 function applyStudentOutingTypeConfigV200(config) {
   if (!config) return;
   const typeChanged = studentPreviousOutingTypeCodeV200 !== config.type_code;
@@ -5249,6 +5260,9 @@ function applyStudentOutingTypeConfigV200(config) {
   setConfigFieldStateV200(els.vehicleTypeSelect, config.require_vehicle === true, config.require_vehicle === true, { reset: typeChanged });
   setConfigFieldStateV200(els.vehicleDetailInput, config.require_vehicle === true, false, { reset: typeChanged });
 
+  if (typeof window !== "undefined" && window.ituLocationPin) {
+    window.ituLocationPin.setVisible(isLocationPinTypeV248(config.type_code));
+  }
   const overnightVisible = [els.leaveDateInput, els.returnDateInput, els.expectedReturnTimeInput, els.plannedDepartureTimeInput]
     .some((field) => field && !field.disabled);
   const guardianVisible = [els.guardianPhoneInput, els.guardianRelationSelect, els.emergencyReasonInput]
@@ -6413,7 +6427,9 @@ function buildStudentRequestPayloadV220(student, requestType, selectedConfig) {
       : "",
     masa_keluar_dirancang: config && config.require_departure_time === true && els.plannedDepartureTimeInput
       ? els.plannedDepartureTimeInput.value
-      : ""
+      : "",
+    lokasi_lat: isLocationPinTypeV248(requestType) && getStudentLocationPinV248() ? getStudentLocationPinV248().lat : "",
+    lokasi_lng: isLocationPinTypeV248(requestType) && getStudentLocationPinV248() ? getStudentLocationPinV248().lng : ""
   };
 }
 
@@ -6491,6 +6507,7 @@ if (!student) {
       const payload = buildStudentRequestPayloadV220(student, requestType, selectedConfig);
       const savedRecord = await apiPost("submitRequest", payload);
       els.requestForm.reset();
+      if (typeof window !== "undefined" && window.ituLocationPin) window.ituLocationPin.reset();
       updateEmergencyFields();
       els.studentMessage.textContent = `Permohonan ${savedRecord.request_id || savedRecord.id} telah dihantar dan sedang menunggu kelulusan warden.`;
       await loadTodayRecords();
@@ -6535,6 +6552,7 @@ if (!student) {
 
     outingRecords.unshift(record);
     els.requestForm.reset();
+      if (typeof window !== "undefined" && window.ituLocationPin) window.ituLocationPin.reset();
     updateEmergencyFields();
     els.studentMessage.textContent = `Permohonan ${record.id} telah dihantar dan sedang menunggu kelulusan warden.`;
     render();
@@ -9696,6 +9714,12 @@ function plannedTimingDetailHtmlV241(record) {
   if (plannedDeparture) {
     lines.push(`<strong>Masa Dirancang Keluar:</strong> ${escapeHtml(formatExpectedReturnTime(plannedDeparture))}`);
   }
+  const pinLat = Number(record.lokasi_lat);
+  const pinLng = Number(record.lokasi_lng);
+  if (String(record.lokasi_lat || "").trim() && String(record.lokasi_lng || "").trim() && Number.isFinite(pinLat) && Number.isFinite(pinLng)) {
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinLat.toFixed(6) + "," + pinLng.toFixed(6))}`;
+    lines.push(`<strong>Pin Lokasi:</strong> <a class="location-pin-link" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">📍 Buka di Google Maps</a>`);
+  }
   const type = record.jenis_permohonan;
   if (type !== REQUEST_TYPE.overnight && type !== REQUEST_TYPE.semester) {
     const expectedReturn = expectedReturnDisplay(record);
@@ -9967,6 +9991,8 @@ mapLiveRecord = function mapLiveRecordWithPulangBermalamFields(record) {
     hari_balik: record.hari_balik || mapped.hari_balik || "",
     masa_balik_dijangka: normalizeTimeOnlyValue(record.masa_balik_dijangka || mapped.masa_balik_dijangka),
     masa_keluar_dirancang: normalizeTimeOnlyValue(record.masa_keluar_dirancang || mapped.masa_keluar_dirancang),
+    lokasi_lat: record.lokasi_lat || mapped.lokasi_lat || "",
+    lokasi_lng: record.lokasi_lng || mapped.lokasi_lng || "",
     masa_keluar: record.masa_keluar || mapped.masa_keluar || "",
     masa_masuk: record.masa_masuk || mapped.masa_masuk || "",
     guard_keluar_by: record.guard_keluar_by || mapped.guard_keluar_by || "",
@@ -11427,6 +11453,7 @@ async function submitSemesterRequestV160(event) {
     }
     if (els.requestForm) {
       els.requestForm.reset();
+      if (typeof window !== "undefined" && window.ituLocationPin) window.ituLocationPin.reset();
     }
     if (els.studentMessage) els.studentMessage.textContent = "Permohonan Cuti Semester berjaya dihantar.";
     showSuccess("Permohonan Cuti Semester berjaya dihantar.", "Permohonan Dihantar");
@@ -11570,6 +11597,7 @@ function isStudentOutingTypeConfigReadyV200(config) {
     required !== true || Boolean(field && String(field.value || "").trim())
   ));
   if (!fieldsReady) return false;
+  if (isLocationPinTypeV248(config.type_code) && typeof window !== "undefined" && window.ituLocationPin && !getStudentLocationPinV248()) return false;
   if (config.require_leave_date === true && config.allowed_days && els.leaveDateInput && els.leaveDateInput.value) {
     const allowedDays = String(config.allowed_days).split(",").map((day) => day.trim().toUpperCase());
     const selectedDay = getDayNameFromDateKeyV160(els.leaveDateInput.value).toUpperCase();
