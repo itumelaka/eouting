@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="assets/pwa-logo.png">
-    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r25">
+    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r26">
     <link rel="stylesheet" href="assets/theme.css?v=1">
     <link rel="stylesheet" href="assets/glass.css?v=2">
   </head>
@@ -245,6 +245,22 @@
 
           <label for="locationInput">Lokasi Outing</label>
           <input id="locationInput" type="text" placeholder="Contoh: Pekan Merlimau" required>
+
+          <div class="location-pin-field" id="locationPinField" hidden>
+            <label for="locationPinSearch">Pin Lokasi di Peta (wajib)</label>
+            <p class="location-pin-help">Cari tempat tinggal / tempat LI, atau ketik terus pada peta. Pin boleh diseret.</p>
+            <div class="location-pin-search">
+              <input id="locationPinSearch" type="search" placeholder="Contoh: Taman Merdeka, Batu Berendam" autocomplete="off">
+              <button class="secondary-action" id="locationPinSearchButton" type="button">Cari</button>
+            </div>
+            <ul class="location-pin-results" id="locationPinResults"></ul>
+            <div class="location-pin-map" id="locationPinMap" role="application" aria-label="Peta pilih lokasi"></div>
+            <div class="location-pin-actions">
+              <button class="secondary-action" id="locationPinGpsButton" type="button">📍 Guna lokasi saya</button>
+              <a class="location-pin-link" id="locationPinLink" target="_blank" rel="noopener" hidden>Semak di Google Maps</a>
+            </div>
+            <p class="location-pin-status" id="locationPinStatus" aria-live="polite"></p>
+          </div>
 
           <div class="overnight-fields" id="overnightFields">
             <h3>Maklumat Permohonan</h3>
@@ -916,7 +932,7 @@
       </section>
 
       <footer class="app-footer">
-      <span id="appVersionText">eOuting ITU • v2.4.0</span>
+      <span id="appVersionText">eOuting ITU • v2.4.9</span>
         <span class="beta-api-indicator" id="betaApiIndicator" hidden>BETA API</span>
       </footer>
     </main>
@@ -967,7 +983,8 @@
     </div>
 
     <script src="assets/dialog.js?v=1"></script>
-    <script src="assets/app.js?v=2.4.0-r25"></script>
+    <script src="assets/lokasi-pin.js?v=1"></script>
+    <script src="assets/app.js?v=2.4.0-r26"></script>
     <script src="assets/li-luar.js?v=6"></script>
     <script src="assets/sekatan.js?v=3"></script>
     <script src="assets/laporan.js?v=3"></script>

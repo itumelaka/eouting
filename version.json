@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
-  "releasedAt": "2026-08-22",
-  "notes": "Phase 6 Guardian Contact Shortcut for eligible Warden and HEP operational-risk cases."
+  "version": "2.4.9",
+  "releasedAt": "2026-12-14",
+  "notes": "Masa dirancang keluar, kad warden lebih jelas, popup 3D, Admin Tutup Rekod dan pin lokasi peta untuk LI tidak tinggal asrama."
 }

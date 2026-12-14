@@ -73,7 +73,9 @@ const HEADERS = {
     "masa_keluar_dirancang",
     "sebab_tutup_admin",
     "masa_tutup_admin",
-    "ditutup_oleh"
+    "ditutup_oleh",
+    "lokasi_lat",
+    "lokasi_lng"
   ],
   AUDIT_LOG: ["timestamp", "action", "request_id", "user_role", "user_name", "details", "entity_type", "entity_id"],
   OUTING_TYPES: [
@@ -222,6 +224,38 @@ const OUTING_TYPE_DATE_FIELDS = [
 ];
 
 const SHEET_TIME_ONLY_FIELDS = OUTING_TYPE_TIME_FIELDS.concat(["masa_balik_dijangka", "masa_keluar_dirancang"]);
+
+// 14 Dis 2026: pin lokasi peta wajib untuk jenis LI tidak tinggal asrama ITU.
+const LOCATION_PIN_TYPE_CODES = ["LI_KELUAR_ASRAMA"];
+
+function normalizeLocationPinV248_(submission, typeCode) {
+  const required = LOCATION_PIN_TYPE_CODES.indexOf(String(typeCode || "").trim().toUpperCase()) !== -1;
+  if (!required) {
+    submission.lokasi_lat = "";
+    submission.lokasi_lng = "";
+    return submission;
+  }
+  const latText = String(submission.lokasi_lat === undefined || submission.lokasi_lat === null ? "" : submission.lokasi_lat).trim();
+  const lngText = String(submission.lokasi_lng === undefined || submission.lokasi_lng === null ? "" : submission.lokasi_lng).trim();
+  if (!latText || !lngText) {
+    throw new Error("Pin lokasi di peta diperlukan.");
+  }
+  const lat = Number(latText);
+  const lng = Number(lngText);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    throw new Error("Pin lokasi tidak sah.");
+  }
+  submission.lokasi_lat = lat.toFixed(6);
+  submission.lokasi_lng = lng.toFixed(6);
+  return submission;
+}
+
+function locationPinMapsUrlV248_(record) {
+  const lat = Number(record && record.lokasi_lat);
+  const lng = Number(record && record.lokasi_lng);
+  if (!String(record && record.lokasi_lat || "").trim() || !Number.isFinite(lat) || !Number.isFinite(lng)) return "";
+  return "https://www.google.com/maps/search/?api=1&query=" + lat.toFixed(6) + "," + lng.toFixed(6);
+}
 
 // 14 Dis 2026: kolum ini ditambah automatik bila Admin simpan tetapan; readiness tidak gagal jika belum wujud.
 const OPTIONAL_OUTING_TYPE_HEADERS = ["require_departure_time"];
@@ -2399,6 +2433,7 @@ function validateConfigDrivenSubmissionV200_(payload, config, now) {
     "Masa dirancang keluar",
     config.require_departure_time
   );
+  normalizeLocationPinV248_(submission, config.type_code);
 
   requireSubmissionTextV200_(submission, ["telefon_waris"], "Telefon waris", config.require_guardian_phone);
   requireSubmissionTextV200_(submission, ["hubungan_waris"], "Hubungan waris", config.require_guardian_relation);
@@ -2667,7 +2702,9 @@ const record = withScriptLock_(function () {
     tarikh_balik: payload.tarikh_balik || "",
     hari_balik: payload.hari_balik || getDayNameFromDateKey_(payload.tarikh_balik),
     masa_balik_dijangka: payload.masa_balik_dijangka || "",
-    masa_keluar_dirancang: submissionConfig ? (payload.masa_keluar_dirancang || "") : ""
+    masa_keluar_dirancang: submissionConfig ? (payload.masa_keluar_dirancang || "") : "",
+    lokasi_lat: submissionConfig ? (payload.lokasi_lat || "") : "",
+    lokasi_lng: submissionConfig ? (payload.lokasi_lng || "") : ""
   };
 
   appendObjectRow_(requestSheet, HEADERS.OUTING_REQUESTS, requestRecord);
@@ -4671,6 +4708,8 @@ function toAdminOperationalRecord_(row, now, rolesByName) {
     sebab_tutup_admin: row.sebab_tutup_admin || "",
     masa_tutup_admin: row.masa_tutup_admin || "",
     ditutup_oleh: row.ditutup_oleh || "",
+    lokasi_lat: row.lokasi_lat === undefined || row.lokasi_lat === null ? "" : String(row.lokasi_lat),
+    lokasi_lng: row.lokasi_lng === undefined || row.lokasi_lng === null ? "" : String(row.lokasi_lng),
     expected_return_at: returnDate && returnTime ? returnDate + " " + returnTime + ":00" : "",
     lewat: overdue,
     tujuan: row.tujuan || "",
@@ -5347,6 +5386,11 @@ function buildTelegramStatusMessage_(title, record) {
 
   if (record.masa_keluar_dirancang) {
     lines.push("Masa Dirancang Keluar: " + formatTelegramTime_(record.masa_keluar_dirancang));
+  }
+
+  const locationPinUrl = locationPinMapsUrlV248_(record);
+  if (locationPinUrl) {
+    lines.push("Pin Lokasi: " + locationPinUrl);
   }
 
   if (record.jenis_permohonan === REQUEST_TYPE.emergency) {

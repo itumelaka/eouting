@@ -8861,3 +8861,19 @@ body:has(#admin.admin-dashboard.active) #admin .admin-student-subtabs { align-it
 /* 14 Dis 2026: butang Tutup Rekod (Admin) */
 .admin-close-request-row{display:flex;justify-content:flex-end;margin-top:10px}
 .admin-close-request-row .danger-action{min-height:38px;padding:8px 14px;border-radius:12px}
+
+/* 14 Dis 2026: pin lokasi peta (LI tidak tinggal asrama) */
+.location-pin-field{margin:4px 0 14px;padding:14px;border-radius:16px;background:#fff;border:1px solid #cfe0d5}
+.location-pin-field[hidden]{display:none}
+.location-pin-field label{font-weight:700;color:#17261f}
+.location-pin-help{margin:4px 0 10px;font-size:.86rem;color:#4a5d52}
+.location-pin-search{display:flex;gap:8px}
+.location-pin-search input{flex:1;min-width:0}
+.location-pin-results{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.location-pin-results button{width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid #d6e5db;background:#f5faf6;color:#17261f;font:inherit;font-size:.88rem;cursor:pointer}
+.location-pin-results button:hover{background:#e6f2ea}
+.location-pin-map{height:260px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #cfe0d5;background:#eef3ef;z-index:0}
+.location-pin-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.location-pin-link{font-weight:700;color:#1b5e20}
+.location-pin-status{margin:8px 0 0;font-size:.88rem;color:#2e4a3a}
+.location-pin-status.error{color:#b3261e}

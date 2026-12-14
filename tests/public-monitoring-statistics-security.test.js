@@ -119,7 +119,7 @@ function createFrontendRecordContext(currentSession, overrides = {}) {
       calls.post += 1;
       calls.payload = plain(payload);
       if (action === "getCurrentHostelRoster") {
-        return { generated_at: "2026-08-22 12:00:00", total: 1, groups: [] };
+        return { generated_at: "2026-12-14 12:00:00", total: 1, groups: [] };
       }
       return [{ request_id: "OUT-001", nama: "PELAJAR SULIT" }];
     },
@@ -571,7 +571,7 @@ test("record status display uses one contextual mapping with late precedence", (
 });
 
 test("Public Monitoring release references version 2.4.0", () => {
-  assert.match(appSource, /const APP_VERSION = "2\.4\.0"/);
+  assert.match(appSource, /const APP_VERSION = "2\.4\.9"/);
   assert.match(fs.readFileSync(path.join(root, "service-worker.js"), "utf8"), /eouting-cache-v2\.4\.0/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8")).version, "2.4.0");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8")).version, "2.4.9");
 });

@@ -69,7 +69,7 @@ test('standalone print HTML contains only report and inline layout with absolute
  assert.match(result,/<table>/);assert.match(result,/Laporan ini berdasarkan rekod/);assert.match(result,/bukan dipotong kepada julat/);
  assert.doesNotMatch(result,/<form|<button|<nav|adminTraceSearch|app-header|class="header-logo"|currentDate|currentTime|time-card|app-shell|dashboard|admin-subtab|<script|<link/i);
  assert.doesNotMatch(app.slice(app.indexOf('function getAdminTracePrintCss')),/printing-student-trace|cloneNode|document.body.appendChild/);
- assert.match(app,/APP_VERSION\s*=\s*["']2\.4\.0["']/);
+ assert.match(app,/APP_VERSION\s*=\s*["']2\.4\.9["']/);
 });
 test('print readiness waits for document, image and fonts before layout settles',async()=>{
  const handlers={},imageHandlers={};let finishFont;

@@ -27,7 +27,7 @@ function presenceContext() {
     STATUS: { out: "KELUAR" },
     normalizeText_: (value) => String(value || "").trim().toLowerCase(),
     isActive_: (status) => String(status || "").trim().toLowerCase() === "aktif",
-    now_: () => "2026-08-22 12:00:00"
+    now_: () => "2026-12-14 12:00:00"
   });
   [
     "parseDateForSort_",
@@ -67,13 +67,13 @@ function fixture() {
     student("S11", "A4", { nama: "Aina A4" })
   ];
   const requests = [
-    request("S2", "MENUNGGU_KELULUSAN", "2026-08-22 08:00:00"),
-    request("S3", "DILULUSKAN_WARDEN", "2026-08-22 08:05:00"),
-    request("S4", "KELUAR", "2026-08-22 08:10:00"),
-    request("S5", "SELESAI", "2026-08-22 08:15:00"),
-    request("S6", "DITOLAK_WARDEN", "2026-08-22 08:20:00"),
-    request("S7", "DIBATALKAN_PELAJAR", "2026-08-22 08:25:00"),
-    request("S8", "KELUAR", "2026-08-22 08:30:00"),
+    request("S2", "MENUNGGU_KELULUSAN", "2026-12-14 08:00:00"),
+    request("S3", "DILULUSKAN_WARDEN", "2026-12-14 08:05:00"),
+    request("S4", "KELUAR", "2026-12-14 08:10:00"),
+    request("S5", "SELESAI", "2026-12-14 08:15:00"),
+    request("S6", "DITOLAK_WARDEN", "2026-12-14 08:20:00"),
+    request("S7", "DIBATALKAN_PELAJAR", "2026-12-14 08:25:00"),
+    request("S8", "KELUAR", "2026-12-14 08:30:00"),
     request("S9", "KELUAR", "2026-07-01 08:00:00"),
     request("S9", "SELESAI", "2026-08-01 08:00:00")
   ];
