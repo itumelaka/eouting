@@ -37,7 +37,8 @@ const OUTING_TYPE_HEADERS = [
   "departure_allowed_days",
   "earliest_departure_time",
   "application_open_date",
-  "application_close_date"
+  "application_close_date",
+  "require_departure_time"
 ];
 
 const ADMIN_USER_HEADERS = [
@@ -243,7 +244,8 @@ test("rerunning migration preserves existing type rows and immutable type_code",
 
 test("date-window headers are appended idempotently and existing rows keep blank dates", () => {
   const legacyHeaders = OUTING_TYPE_HEADERS.filter((header) => (
-    header !== "application_open_date" && header !== "application_close_date"
+    header !== "application_open_date" && header !== "application_close_date" &&
+    header !== "require_departure_time"
   ));
   const legacyRow = legacyHeaders.map((header) => ({
     type_code: "JENIS_LAMA",

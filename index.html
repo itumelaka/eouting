@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="assets/pwa-logo.png">
-    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r22">
+    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r23">
     <link rel="stylesheet" href="assets/theme.css?v=1">
-    <link rel="stylesheet" href="assets/glass.css?v=1">
+    <link rel="stylesheet" href="assets/glass.css?v=2">
   </head>
   <body>
     <header class="app-header">
@@ -251,6 +251,9 @@
 
             <label for="leaveDateInput" data-semester-only="1">Tarikh Keluar</label>
             <input id="leaveDateInput" type="date" data-semester-only="1">
+
+            <label for="plannedDepartureTimeInput" hidden>Masa Dirancang Keluar</label>
+            <input id="plannedDepartureTimeInput" type="time" hidden disabled>
 
             <label for="returnDateInput">Tarikh Pulang Ke Asrama</label>
             <input id="returnDateInput" type="date">
@@ -650,6 +653,7 @@
                 <div class="admin-checkbox-grid admin-rule-grid">
                   <label><input id="adminSameDayInput" type="checkbox"> Pulang hari sama</label>
                   <label><input id="adminRequireLeaveDateInput" type="checkbox"> Tarikh keluar</label>
+                  <label><input id="adminRequireDepartureTimeInput" type="checkbox"> Masa keluar</label>
                   <label><input id="adminRequireReturnDateInput" type="checkbox"> Tarikh balik</label>
                   <label><input id="adminRequireReturnTimeInput" type="checkbox"> Masa balik</label>
                   <label><input id="adminRequireGuardianPhoneInput" type="checkbox"> Telefon waris</label>
@@ -962,7 +966,7 @@
       </div>
     </div>
 
-    <script src="assets/app.js?v=2.4.0-r22"></script>
+    <script src="assets/app.js?v=2.4.0-r23"></script>
     <script src="assets/li-luar.js?v=5"></script>
     <script src="assets/sekatan.js?v=3"></script>
     <script src="assets/laporan.js?v=3"></script>

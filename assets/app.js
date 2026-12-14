@@ -499,6 +499,7 @@ const els = {
   leaveDateInput: document.querySelector("#leaveDateInput"),
   returnDateInput: document.querySelector("#returnDateInput"),
   expectedReturnTimeInput: document.querySelector("#expectedReturnTimeInput"),
+  plannedDepartureTimeInput: document.querySelector("#plannedDepartureTimeInput"),
   vehicleTypeSelect: document.querySelector("#vehicleTypeSelect"),
   vehicleDetailInput: document.querySelector("#vehicleDetailInput"),
   emergencyReasonInput: document.querySelector("#emergencyReasonInput"),
@@ -595,6 +596,7 @@ const els = {
   adminRequireLeaveDateInput: document.querySelector("#adminRequireLeaveDateInput"),
   adminRequireReturnDateInput: document.querySelector("#adminRequireReturnDateInput"),
   adminRequireReturnTimeInput: document.querySelector("#adminRequireReturnTimeInput"),
+  adminRequireDepartureTimeInput: document.querySelector("#adminRequireDepartureTimeInput"),
   adminRequireGuardianPhoneInput: document.querySelector("#adminRequireGuardianPhoneInput"),
   adminRequireGuardianRelationInput: document.querySelector("#adminRequireGuardianRelationInput"),
   adminRequireEmergencyReasonInput: document.querySelector("#adminRequireEmergencyReasonInput"),
@@ -2817,6 +2819,7 @@ function getAdminRuleInputMapV200() {
     ["require_leave_date", els.adminRequireLeaveDateInput],
     ["require_return_date", els.adminRequireReturnDateInput],
     ["require_return_time", els.adminRequireReturnTimeInput],
+    ["require_departure_time", els.adminRequireDepartureTimeInput],
     ["require_guardian_phone", els.adminRequireGuardianPhoneInput],
     ["require_guardian_relation", els.adminRequireGuardianRelationInput],
     ["require_emergency_reason", els.adminRequireEmergencyReasonInput],
@@ -3672,6 +3675,7 @@ function buildMockAdminOutingTypesV200() {
     require_leave_date: false,
     require_return_date: false,
     require_return_time: false,
+    require_departure_time: false,
     require_guardian_phone: false,
     require_guardian_relation: false,
     require_emergency_reason: false,
@@ -5031,6 +5035,7 @@ function normalizeStudentOutingTypesV200(rows) {
 	require_leave_date: Number(row.require_leave_date) === 1,
 	require_return_date: Number(row.require_return_date) === 1,
 	require_return_time: Number(row.require_return_time) === 1,
+	require_departure_time: Number(row.require_departure_time) === 1,
 	require_guardian_phone: Number(row.require_guardian_phone) === 1,
 	require_guardian_relation: Number(row.require_guardian_relation) === 1,
 	require_emergency_reason: Number(row.require_emergency_reason) === 1,
@@ -5179,6 +5184,12 @@ function applyStudentOutingTypeConfigV200(config) {
     config.require_return_time === true,
     { reset: typeChanged, clearOnTypeChange: true, readOnly: Boolean(fixedReturnTime), value: fixedReturnTime }
   );
+  setConfigFieldStateV200(
+    els.plannedDepartureTimeInput,
+    config.require_departure_time === true,
+    config.require_departure_time === true,
+    { reset: typeChanged, clearOnTypeChange: true }
+  );
   setConfigFieldStateV200(els.guardianPhoneInput, config.require_guardian_phone === true, config.require_guardian_phone === true, { reset: typeChanged, clearOnTypeChange: true });
   setConfigFieldStateV200(els.guardianRelationSelect, config.require_guardian_relation === true, config.require_guardian_relation === true, { reset: typeChanged, clearOnTypeChange: true });
   setConfigFieldStateV200(els.emergencyReasonInput, config.require_emergency_reason === true, config.require_emergency_reason === true, { reset: typeChanged, clearOnTypeChange: true });
@@ -5187,7 +5198,7 @@ function applyStudentOutingTypeConfigV200(config) {
   setConfigFieldStateV200(els.vehicleTypeSelect, config.require_vehicle === true, config.require_vehicle === true, { reset: typeChanged });
   setConfigFieldStateV200(els.vehicleDetailInput, config.require_vehicle === true, false, { reset: typeChanged });
 
-  const overnightVisible = [els.leaveDateInput, els.returnDateInput, els.expectedReturnTimeInput]
+  const overnightVisible = [els.leaveDateInput, els.returnDateInput, els.expectedReturnTimeInput, els.plannedDepartureTimeInput]
     .some((field) => field && !field.disabled);
   const guardianVisible = [els.guardianPhoneInput, els.guardianRelationSelect, els.emergencyReasonInput]
     .some((field) => field && !field.disabled);
@@ -6348,6 +6359,9 @@ function buildStudentRequestPayloadV220(student, requestType, selectedConfig) {
     hari_balik: getDayNameFromDateInput(returnDate),
     masa_balik_dijangka: includeReturnTime
       ? (isWeekend ? "22:00" : configuredReturnTime || els.expectedReturnTimeInput.value)
+      : "",
+    masa_keluar_dirancang: config && config.require_departure_time === true && els.plannedDepartureTimeInput
+      ? els.plannedDepartureTimeInput.value
       : ""
   };
 }
@@ -9268,15 +9282,16 @@ function recordCard(record, mode) {
         <strong>Lokasi:</strong> ${escapeHtml(record.location)}<br>
         <strong>Kenderaan:</strong> ${escapeHtml(record.jenis_kenderaan)}<br>
         <strong>Butiran Kenderaan:</strong> ${escapeHtml(vehicleDetail)}
+        ${plannedTimingDetailHtmlV241(record)}
         ${emergencyDetail}
         ${overnightDetail}
         ${actorDetail}
       </div>
       <div class="record-times">
-        <span>Mohon: ${formatTime(record.requestedAt)}</span>
-        <span>Lulus/Tolak: ${formatTime(record.approvedAt || record.rejectedAt)}</span>
-        <span>Keluar: ${formatTime(record.outAt)}</span>
-        <span>Masuk: ${formatTime(record.returnedAt)}</span>
+        <span>Mohon: ${escapeHtml(formatShortDateTimeV241(record.requestedAt || record.masa_mohon))}</span>
+        <span>Lulus/Tolak: ${escapeHtml(formatShortDateTimeV241(record.approvedAt || record.rejectedAt))}</span>
+        <span>Keluar: ${escapeHtml(formatShortDateTimeV241(record.outAt))}</span>
+        <span>Masuk: ${escapeHtml(formatShortDateTimeV241(record.returnedAt))}</span>
       </div>
       ${guardActionCue}
       ${actions}
@@ -9577,6 +9592,35 @@ function formatTime(value) {
   return formatDisplayTime(value);
 }
 
+const BM_MONTHS_SHORT_V241 = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"];
+
+// Kad Warden/Guard: tunjuk tarikh ringkas + masa supaya jelas bila permohonan dibuat.
+function formatShortDateTimeV241(value) {
+  if (!value) return "-";
+  const date = parseFlexibleDate(value);
+  if (!date) return formatTime(value);
+  const parts = getKualaLumpurParts(date);
+  return `${Number(parts.day)} ${BM_MONTHS_SHORT_V241[Number(parts.month) - 1]}, ${formatDisplayTime(date)}`;
+}
+
+// Masa dirancang keluar (jika pelajar isi) dan masa dijangka pulang untuk jenis bukan bermalam/semester.
+function plannedTimingDetailHtmlV241(record) {
+  if (!record) return "";
+  const lines = [];
+  const plannedDeparture = normalizeTimeOnlyValue(record.masa_keluar_dirancang);
+  if (plannedDeparture) {
+    lines.push(`<strong>Masa Dirancang Keluar:</strong> ${escapeHtml(formatExpectedReturnTime(plannedDeparture))}`);
+  }
+  const type = record.jenis_permohonan;
+  if (type !== REQUEST_TYPE.overnight && type !== REQUEST_TYPE.semester) {
+    const expectedReturn = expectedReturnDisplay(record);
+    if (expectedReturn && expectedReturn !== "-") {
+      lines.push(`<strong>Dijangka Pulang:</strong> ${escapeHtml(expectedReturn)}`);
+    }
+  }
+  return lines.length ? `<br>${lines.join("<br>")}` : "";
+}
+
 function formatDisplayDateTime(value) {
   const date = parseFlexibleDate(value);
   if (!date) {
@@ -9837,6 +9881,7 @@ mapLiveRecord = function mapLiveRecordWithPulangBermalamFields(record) {
     tarikh_balik: record.tarikh_balik || mapped.tarikh_balik || "",
     hari_balik: record.hari_balik || mapped.hari_balik || "",
     masa_balik_dijangka: normalizeTimeOnlyValue(record.masa_balik_dijangka || mapped.masa_balik_dijangka),
+    masa_keluar_dirancang: normalizeTimeOnlyValue(record.masa_keluar_dirancang || mapped.masa_keluar_dirancang),
     masa_keluar: record.masa_keluar || mapped.masa_keluar || "",
     masa_masuk: record.masa_masuk || mapped.masa_masuk || "",
     guard_keluar_by: record.guard_keluar_by || mapped.guard_keluar_by || "",
@@ -11428,6 +11473,7 @@ function isStudentOutingTypeConfigReadyV200(config) {
     [config.require_leave_date, els.leaveDateInput],
     [config.require_return_date && !config.same_day_only, els.returnDateInput],
     [config.require_return_time, els.expectedReturnTimeInput],
+    [config.require_departure_time, els.plannedDepartureTimeInput],
     [config.require_guardian_phone, els.guardianPhoneInput],
     [config.require_guardian_relation, els.guardianRelationSelect],
     [config.require_emergency_reason, els.emergencyReasonInput],

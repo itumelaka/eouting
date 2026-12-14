@@ -69,7 +69,8 @@ const HEADERS = {
     "selfie_telegram_message_id",
     "sebab_batal_pelajar",
     "masa_batal_pelajar",
-    "dibatalkan_oleh"
+    "dibatalkan_oleh",
+    "masa_keluar_dirancang"
   ],
   AUDIT_LOG: ["timestamp", "action", "request_id", "user_role", "user_name", "details", "entity_type", "entity_id"],
   OUTING_TYPES: [
@@ -102,7 +103,8 @@ const HEADERS = {
     "departure_allowed_days",
     "earliest_departure_time",
     "application_open_date",
-    "application_close_date"
+    "application_close_date",
+    "require_departure_time"
   ],
   ADMIN_USERS: [
     "admin_id",
@@ -215,7 +217,10 @@ const OUTING_TYPE_DATE_FIELDS = [
   "application_close_date"
 ];
 
-const SHEET_TIME_ONLY_FIELDS = OUTING_TYPE_TIME_FIELDS.concat(["masa_balik_dijangka"]);
+const SHEET_TIME_ONLY_FIELDS = OUTING_TYPE_TIME_FIELDS.concat(["masa_balik_dijangka", "masa_keluar_dirancang"]);
+
+// 14 Dis 2026: kolum ini ditambah automatik bila Admin simpan tetapan; readiness tidak gagal jika belum wujud.
+const OPTIONAL_OUTING_TYPE_HEADERS = ["require_departure_time"];
 
 const PUBLIC_OUTING_TYPE_FIELDS = [
   "type_code",
@@ -234,6 +239,7 @@ const PUBLIC_OUTING_TYPE_FIELDS = [
   "require_leave_date",
   "require_return_date",
   "require_return_time",
+  "require_departure_time",
   "require_guardian_phone",
   "require_guardian_relation",
   "require_emergency_reason",
@@ -687,6 +693,7 @@ function getDefaultOutingTypeSeedsV200_(timestamp, createdBy) {
       require_leave_date: false,
       require_return_date: false,
       require_return_time: false,
+      require_departure_time: false,
       require_guardian_phone: false,
       require_guardian_relation: false,
       require_emergency_reason: false
@@ -721,6 +728,7 @@ function getDefaultOutingTypeSeedsV200_(timestamp, createdBy) {
       require_leave_date: false,
       require_return_date: false,
       require_return_time: false,
+      require_departure_time: false,
       require_guardian_phone: false,
       require_guardian_relation: false,
       require_emergency_reason: true
@@ -824,6 +832,7 @@ function getEditableOutingTypeFields_() {
     "require_leave_date",
     "require_return_date",
     "require_return_time",
+    "require_departure_time",
     "require_guardian_phone",
     "require_guardian_relation",
     "require_emergency_reason",
@@ -882,6 +891,8 @@ function validateOutingTypeConfig_(input, options) {
   OUTING_TYPE_BOOLEAN_FIELDS.forEach((field) => {
     result[field] = requireBoolean_(data[field], field);
   });
+  // Medan pilihan (14 Dis 2026): kosong/tiada kolum = false supaya config lama kekal sah.
+  result.require_departure_time = normalizeStoredBoolean_(data.require_departure_time);
 
   return result;
 }
@@ -1050,6 +1061,7 @@ function normalizeOutingTypeRecord_(row) {
   OUTING_TYPE_BOOLEAN_FIELDS.forEach((field) => {
     result[field] = normalizeStoredBoolean_(result[field]);
   });
+  result.require_departure_time = normalizeStoredBoolean_(result.require_departure_time);
   result.config_version = Number(result.config_version) > 0
     ? Math.floor(Number(result.config_version))
     : 1;
@@ -1434,7 +1446,9 @@ function assessOutingConfigReadinessV220_() {
     return { active_type_count: 0, reasons: reasons };
   }
   const headers = values[0].map((header) => String(header || "").trim());
-  const missingHeaders = HEADERS.OUTING_TYPES.filter((header) => headers.indexOf(header) === -1);
+  const missingHeaders = HEADERS.OUTING_TYPES.filter((header) => (
+    headers.indexOf(header) === -1 && OPTIONAL_OUTING_TYPE_HEADERS.indexOf(header) === -1
+  ));
   if (missingHeaders.length) {
     reasons.push("Header OUTING_TYPES tidak lengkap: " + missingHeaders.join(", ") + ".");
     return { active_type_count: 0, reasons: reasons };
@@ -2029,6 +2043,7 @@ function updateOutingType(payload) {
 
   return withScriptLock_(function () {
     const sheet = getSheet_(SHEETS.outingTypes);
+    ensureHeaders_(sheet, HEADERS.OUTING_TYPES);
     const found = findOutingTypeRowByCode_(sheet, typeCode);
     if (!found) {
       throw new Error("Jenis outing tidak dijumpai.");
@@ -2095,6 +2110,7 @@ function toggleOutingType(payload) {
 
   return withScriptLock_(function () {
     const sheet = getSheet_(SHEETS.outingTypes);
+    ensureHeaders_(sheet, HEADERS.OUTING_TYPES);
     const found = findOutingTypeRowByCode_(sheet, typeCode);
     if (!found) {
       throw new Error("Jenis outing tidak dijumpai.");
@@ -2315,6 +2331,12 @@ function validateConfigDrivenSubmissionV200_(payload, config, now) {
       config.require_return_time
     );
   }
+
+  submission.masa_keluar_dirancang = normalizeSubmissionTimeV200_(
+    submission.masa_keluar_dirancang,
+    "Masa dirancang keluar",
+    config.require_departure_time
+  );
 
   requireSubmissionTextV200_(submission, ["telefon_waris"], "Telefon waris", config.require_guardian_phone);
   requireSubmissionTextV200_(submission, ["hubungan_waris"], "Hubungan waris", config.require_guardian_relation);
@@ -2582,7 +2604,8 @@ const record = withScriptLock_(function () {
     catatan: payload.catatan || "",
     tarikh_balik: payload.tarikh_balik || "",
     hari_balik: payload.hari_balik || getDayNameFromDateKey_(payload.tarikh_balik),
-    masa_balik_dijangka: payload.masa_balik_dijangka || ""
+    masa_balik_dijangka: payload.masa_balik_dijangka || "",
+    masa_keluar_dirancang: submissionConfig ? (payload.masa_keluar_dirancang || "") : ""
   };
 
   appendObjectRow_(requestSheet, HEADERS.OUTING_REQUESTS, requestRecord);
@@ -4582,6 +4605,7 @@ function toAdminOperationalRecord_(row, now, rolesByName) {
     masa_masuk: row.masa_masuk || "",
     tarikh_balik: returnDate,
     masa_balik_dijangka: returnTime,
+    masa_keluar_dirancang: normalizeSheetTimeValue_(row.masa_keluar_dirancang),
     expected_return_at: returnDate && returnTime ? returnDate + " " + returnTime + ":00" : "",
     lewat: overdue,
     tujuan: row.tujuan || "",
@@ -5254,6 +5278,10 @@ function buildTelegramStatusMessage_(title, record) {
 
   if (record.butiran_kenderaan) {
     lines.push("Butiran: " + record.butiran_kenderaan);
+  }
+
+  if (record.masa_keluar_dirancang) {
+    lines.push("Masa Dirancang Keluar: " + formatTelegramTime_(record.masa_keluar_dirancang));
   }
 
   if (record.jenis_permohonan === REQUEST_TYPE.emergency) {
