@@ -8877,3 +8877,5 @@ body:has(#admin.admin-dashboard.active) #admin .admin-student-subtabs { align-it
 .location-pin-link{font-weight:700;color:#24465c}
 .location-pin-status{margin:8px 0 0;font-size:.88rem;color:#2e4a3a}
 .location-pin-status.error{color:#b3261e}
+.location-pin-map .leaflet-control-layers{border-radius:10px;font-size:.82rem;color:#152e40}
+.location-pin-map .leaflet-control-layers label{margin:2px 0}
