@@ -4633,6 +4633,7 @@ function getAdminStudentMovementTrace(payload) {
   if (days < 0 || days > 365) throw new Error("Tempoh mesti 1 hingga 366 hari.");
   const student = id && getRowsAsObjects_(getSheet_(SHEETS.students)).find((row) => String(row.student_id || "").trim() === id);
   if (!student) throw new Error("student_id tidak sah.");
+  let traceRoles = null;
   const records = getRowsAsObjects_(getSheet_(SHEETS.requests))
     .filter((row) => String(row.student_id || "").trim() === id)
     .filter((row) => { const date = normalizeDateKey_(row.tarikh); return date && date >= start && date <= end; })
@@ -4644,7 +4645,10 @@ function getAdminStudentMovementTrace(payload) {
         request_id: row.request_id || "", tarikh: normalizeDateKey_(row.tarikh),
         jenis_permohonan: row.jenis_permohonan || "", tujuan: row.tujuan || "", lokasi: row.lokasi || "",
         masa_keluar: row.masa_keluar || "", masa_masuk: row.masa_masuk || "", status: row.status || "",
-        duration_minutes: valid ? minutes : null, duration_label: valid ? formatOutingDuration_(minutes) : ""
+        duration_minutes: valid ? minutes : null, duration_label: valid ? formatOutingDuration_(minutes) : "",
+        lulus_oleh: row.warden_approve_by || "",
+        lulus_peranan: row.warden_approve_by
+          ? resolveWardenApprovalRole_(row, traceRoles || (traceRoles = getWardenApprovalRoleDirectory_())) : ""
       };
     }).sort((a, b) => a.tarikh.localeCompare(b.tarikh) || String(a.masa_keluar).localeCompare(String(b.masa_keluar)) || String(a.request_id).localeCompare(String(b.request_id)));
   const total = records.reduce((sum, row) => sum + (row.duration_minutes || 0), 0);
@@ -8708,7 +8712,9 @@ function exportAdminRecords(payload) {
       nama: reportCell_(rec.nama), kelas: reportCell_(rec.kelas), tujuan: reportCell_(rec.tujuan),
       lokasi: reportCell_(rec.lokasi), status: reportCell_(rec.status),
       masa_mohon: reportCell_(rec.masa_mohon), masa_approve: reportCell_(rec.masa_approve),
-      diluluskan_oleh: reportCell_(rec.warden_approve_by), masa_keluar: reportCell_(rec.masa_keluar),
+      diluluskan_oleh: reportCell_(rec.warden_approve_by),
+      peranan_pelulus: rec.warden_approve_by ? reportCell_(rec.warden_approve_role) : "",
+      masa_keluar: reportCell_(rec.masa_keluar),
       masa_masuk: reportCell_(rec.masa_masuk), tarikh_balik: reportCell_(rec.tarikh_balik),
       masa_balik_dijangka: reportCell_(rec.masa_balik_dijangka), lewat: rec.lewat ? "Ya" : "Tidak",
       tempoh: reportCell_(rec.duration)
@@ -8753,7 +8759,9 @@ function getAdminLateReport(payload) {
       s.rekod.push({
         tarikh: normalizeDateKey_(row.tarikh), jenis_permohonan: reportCell_(row.jenis_permohonan),
         dijangka: reportCell_(rec.expected_return_at), masa_masuk: reportCell_(rec.masa_masuk),
-        minit_lewat: minit, status: reportCell_(row.status)
+        minit_lewat: minit, status: reportCell_(row.status),
+        lulus_oleh: reportCell_(rec.warden_approve_by),
+        lulus_peranan: rec.warden_approve_by ? reportCell_(rec.warden_approve_role) : ""
       });
     });
   const list = Object.keys(students).map((k) => students[k])
