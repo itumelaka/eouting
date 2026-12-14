@@ -70,6 +70,10 @@
       .sekatan-tag.on{background:#ffebee;color:#b71c1c}.sekatan-tag.soon{background:#fff3e0;color:#e65100}
       .sekatan-tag.off{background:#eceff1;color:#455a64}
       .sekatan-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      .sekatan-types{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+      .sekatan-type{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #e0c6c6;border-radius:999px;
+        background:#fff;cursor:pointer;font-size:.9rem;font-weight:600}
+      .sekatan-type input{width:18px;height:18px;accent-color:#c62828}
       .sekatan-modal-bg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
         padding:16px;background:rgba(15,30,15,.45);backdrop-filter:blur(3px);animation:sekatanFade .15s ease-out}
       .sekatan-modal{width:100%;max-width:420px;background:#fff;border-radius:20px;overflow:hidden;
@@ -180,12 +184,15 @@
         <h3>⛔ Permohonan Outing Anda Disekat</h3>
         <p>Tempoh: <strong>${esc(fmtDate(data.tarikh_mula))}</strong> hingga <strong>${esc(fmtDate(data.tarikh_tamat))}</strong></p>
         <p>Sebab: ${esc(data.sebab || "-")}</p>
-        <p>Hanya <strong>Kecemasan</strong> dan <strong>Cuti Semester</strong> boleh dimohon. Sila hubungi Warden.</p>` : "";
+        <p>Disekat: <strong>${esc(data.jenis_disekat_label || "Semua outing")}</strong></p>
+        <p>Jenis lain (termasuk <strong>Kecemasan</strong> dan <strong>Cuti Semester</strong>) masih boleh dimohon. Sila hubungi Warden.</p>` : "";
     }
     const select = document.getElementById("requestTypeSelect");
     if (!select) return;
     Array.from(select.options).forEach((option) => {
-      const restricted = blocked && ALLOWED.indexOf(option.value) === -1;
+      const list = data && Array.isArray(data.jenis_disekat) ? data.jenis_disekat : [];
+      const restricted = blocked && ALLOWED.indexOf(option.value) === -1 &&
+        (!list.length || list.indexOf(String(option.value).toUpperCase()) !== -1);
       option.disabled = restricted;
       if (restricted && !/⛔/.test(option.textContent)) option.textContent = `⛔ ${option.textContent} (disekat)`;
       if (!restricted) option.textContent = option.textContent.replace(/^⛔ /, "").replace(/ \(disekat\)$/, "");
@@ -215,7 +222,7 @@
     card.innerHTML = `
       <details id="sekatanAdminDetails">
         <summary><strong>⛔ Sekatan Pelajar</strong> — sekat permohonan outing &amp; pulang bermalam</summary>
-        <p class="sekatan-small" style="margin-top:8px">Pelajar disekat tidak boleh mohon Outing Biasa, Outing Sabtu/Ahad, Pulang Bermalam dan jenis custom.
+        <p class="sekatan-small" style="margin-top:8px">Pilih pelajar, tempoh dan jenis outing yang disekat.
           Kecemasan &amp; Cuti Semester tetap dibenarkan. Permohonan pending sedia ada tidak diusik.</p>
         <h3>1. Pilih pelajar</h3>
         <div class="sekatan-toolbar">
@@ -232,6 +239,9 @@
           <div><label class="sekatan-label" for="sekatanTamat">Tarikh tamat</label>
             <input type="date" id="sekatanTamat" class="sekatan-input"></div>
         </div>
+        <span class="sekatan-label">Jenis outing yang disekat</span>
+        <div id="sekatanTypes" class="sekatan-types"><span class="sekatan-small">Memuatkan...</span></div>
+        <p class="sekatan-small">Kecemasan &amp; Cuti Semester sentiasa dibenarkan.</p>
         <label class="sekatan-label" for="sekatanSebab">Sebab (wajib)</label>
         <input id="sekatanSebab" class="sekatan-input" maxlength="300" placeholder="Contoh: Melanggar peraturan asrama">
         <p class="sekatan-small" id="sekatanCount">0 pelajar dipilih</p>
@@ -303,8 +313,25 @@
       kelasEl.innerHTML = `<option value="">Semua kelas</option>` +
         kelasList.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
     }
+    paintTypes();
     paintStudents();
     paintList();
+  }
+
+  function paintTypes() {
+    const box = document.getElementById("sekatanTypes");
+    if (!box || !state.admin || state.admin.error) return;
+    if (box.dataset.ready === "1") return;
+    const types = Array.isArray(state.admin.outing_types) ? state.admin.outing_types : [];
+    box.innerHTML = types.length ? types.map((t) => `<label class="sekatan-type">
+        <input type="checkbox" data-sekatan-type="${esc(t.type_code)}" data-sekatan-type-name="${esc(t.display_name)}" checked>
+        ${esc(t.display_name)}</label>`).join("") : `<span class="sekatan-small">Tiada jenis outing.</span>`;
+    box.dataset.ready = "1";
+  }
+
+  function selectedTypes() {
+    return Array.from(document.querySelectorAll("[data-sekatan-type]:checked"))
+      .map((el) => ({ code: el.dataset.sekatanType, name: el.dataset.sekatanTypeName }));
   }
 
   function paintStudents() {
@@ -345,7 +372,7 @@
       <thead><tr><th>Nama</th><th>Tempoh</th><th>Sebab</th><th>Status</th><th></th></tr></thead>
       <tbody>${list.map((r) => `<tr>
         <td>${esc(r.nama)}<br><span class="sekatan-small">${esc(r.kelas)}</span></td>
-        <td class="sekatan-small">${esc(fmtDate(r.tarikh_mula))} – ${esc(fmtDate(r.tarikh_tamat))}</td>
+        <td class="sekatan-small">${esc(fmtDate(r.tarikh_mula))} – ${esc(fmtDate(r.tarikh_tamat))}<br>⛔ ${esc(r.jenis_disekat_label || "Semua outing")}</td>
         <td class="sekatan-small">${esc(r.sebab)}<br>Oleh: ${esc(r.dikenakan_oleh)}</td>
         <td>${tag(r.keadaan)}</td>
         <td>${(r.keadaan === "AKTIF" || r.keadaan === "AKAN_DATANG")
@@ -366,12 +393,15 @@
     if (!mula || !tamat) return toast(false, "Isi tarikh mula dan tarikh tamat.");
     if (tamat < mula) return toast(false, "Tarikh tamat mesti selepas tarikh mula.");
     if (sebab.length < 3) return toast(false, "Sebab sekatan wajib diisi.");
+    const types = selectedTypes();
+    if (!types.length) return toast(false, "Pilih sekurang-kurangnya satu jenis outing untuk disekat.");
     const confirmed = await dialog({
       icon: "⛔",
       title: "Kenakan Sekatan?",
       okText: "Ya, Sekat",
-      html: `<p>Pelajar ini tidak boleh memohon Outing &amp; Pulang Bermalam dalam tempoh ini.</p>
+      html: `<p>Pelajar ini tidak boleh memohon jenis outing di bawah dalam tempoh ini.</p>
         <dl><dt>Pelajar</dt><dd>${ids.length} orang</dd>
+        <dt>Disekat</dt><dd>${esc(types.map((t) => t.name).join(", "))}</dd>
         <dt>Tempoh</dt><dd>${esc(fmtDate(mula))} – ${esc(fmtDate(tamat))}</dd>
         <dt>Sebab</dt><dd>${esc(sebab)}</dd></dl>
         <p class="sekatan-small">Kecemasan &amp; Cuti Semester tetap dibenarkan. Notifikasi Telegram akan dihantar.</p>`
@@ -382,7 +412,8 @@
     if (button) button.disabled = true;
     try {
       const result = await apiPost("createSekatan", Object.assign(adminPayload(), {
-        student_ids: ids, tarikh_mula: mula, tarikh_tamat: tamat, sebab
+        student_ids: ids, tarikh_mula: mula, tarikh_tamat: tamat, sebab,
+        jenis_disekat: types.map((t) => t.code)
       }));
       const created = (result.created || []).length;
       const skipped = result.skipped || [];
