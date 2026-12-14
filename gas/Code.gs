@@ -8287,7 +8287,8 @@ function installLiLuarMidnightTrigger() {
 const SEKATAN_SHEET = "SEKATAN";
 const SEKATAN_HEADERS = [
   "sekatan_id", "student_id", "nama", "kelas", "tarikh_mula", "tarikh_tamat", "sebab",
-  "status", "dikenakan_oleh", "masa_dikenakan", "ditamatkan_oleh", "masa_ditamatkan", "catatan_tamat"
+  "status", "dikenakan_oleh", "masa_dikenakan", "ditamatkan_oleh", "masa_ditamatkan", "catatan_tamat",
+  "jenis_disekat"
 ];
 const SEKATAN_STATUS = { active: "AKTIF", ended: "TAMAT", endedEarly: "DITAMATKAN_AWAL" };
 const SEKATAN_ALLOWED_TYPES = ["KECEMASAN", "CUTI_SEMESTER"];
@@ -8324,8 +8325,46 @@ function sekatanRecord_(row) {
     masa_dikenakan: sekatanText_(row.masa_dikenakan),
     ditamatkan_oleh: sekatanText_(row.ditamatkan_oleh),
     masa_ditamatkan: sekatanText_(row.masa_ditamatkan),
-    catatan_tamat: sekatanText_(row.catatan_tamat)
+    catatan_tamat: sekatanText_(row.catatan_tamat),
+    // Kosong = rekod lama: semua jenis kecuali Kecemasan/Cuti Semester disekat.
+    jenis_disekat: sekatanText_(row.jenis_disekat).toUpperCase().split(",")
+      .map((code) => code.trim()).filter(Boolean)
   };
+}
+
+function sekatanCoversType_(record, requestType) {
+  const code = String(requestType || "").trim().toUpperCase();
+  if (SEKATAN_ALLOWED_TYPES.indexOf(code) !== -1) return false;
+  if (!record.jenis_disekat || !record.jenis_disekat.length) return true;
+  return record.jenis_disekat.indexOf(code) !== -1;
+}
+
+// Senarai jenis outing yang boleh disekat (tidak termasuk Kecemasan & Cuti Semester).
+function getSekatanOutingTypes_() {
+  let types = [];
+  try {
+    types = (getOutingTypes() || []).map((t) => ({
+      type_code: String(t.type_code || "").trim().toUpperCase(),
+      display_name: String(t.display_name || t.type_code || "").trim()
+    }));
+  } catch (error) {
+    types = [];
+  }
+  if (!types.length) {
+    types = [
+      { type_code: REQUEST_TYPE.normal, display_name: "Outing Biasa" },
+      { type_code: REQUEST_TYPE.weekend, display_name: "Outing Sabtu / Ahad" },
+      { type_code: REQUEST_TYPE.overnight, display_name: "Pulang Bermalam" }
+    ];
+  }
+  return types.filter((t) => t.type_code && SEKATAN_ALLOWED_TYPES.indexOf(t.type_code) === -1);
+}
+
+function sekatanTypeLabels_(codes) {
+  if (!codes || !codes.length) return "Semua outing (kecuali Kecemasan & Cuti Semester)";
+  const map = {};
+  getSekatanOutingTypes_().forEach((t) => { map[t.type_code] = t.display_name; });
+  return codes.map((code) => map[code] || code).join(", ");
 }
 
 // AKTIF = sedang berkuat kuasa; AKAN_DATANG = belum mula; selain itu tamat.
@@ -8357,9 +8396,9 @@ function assertNotSekatan_(student, requestType) {
   } catch (error) {
     sekatan = null; // jika tab SEKATAN bermasalah, jangan ganggu flow asal
   }
-  if (sekatan) {
+  if (sekatan && sekatanCoversType_(sekatan, requestType)) {
     throw new Error("Permohonan anda disekat sehingga " + formatSekatanDate_(sekatan.tarikh_tamat) +
-      " (" + (sekatan.sebab || "tindakan disiplin") + "). Hanya Kecemasan dan Cuti Semester dibenarkan. Sila hubungi Warden.");
+      " (" + (sekatan.sebab || "tindakan disiplin") + "). Jenis permohonan ini tidak dibenarkan dalam tempoh sekatan. Sila hubungi Warden.");
   }
 }
 
@@ -8372,7 +8411,8 @@ function getSekatanStatus(payload) {
   const sekatan = findActiveSekatanForStudent_(student.student_id, null, sekatanToday_());
   return sekatan
     ? { disekat: true, tarikh_mula: sekatan.tarikh_mula, tarikh_tamat: sekatan.tarikh_tamat,
-        sebab: sekatan.sebab, jenis_dibenarkan: SEKATAN_ALLOWED_TYPES }
+        sebab: sekatan.sebab, jenis_dibenarkan: SEKATAN_ALLOWED_TYPES,
+        jenis_disekat: sekatan.jenis_disekat, jenis_disekat_label: sekatanTypeLabels_(sekatan.jenis_disekat) }
     : { disekat: false, jenis_dibenarkan: SEKATAN_ALLOWED_TYPES };
 }
 
@@ -8400,7 +8440,15 @@ function getSekatanAdmin(payload) {
       return rank(a.keadaan) - rank(b.keadaan) || b.masa_dikenakan.localeCompare(a.masa_dikenakan);
     })
     .slice(0, 300);
-  return { today: today, students: students, sekatan: list };
+  const types = getSekatanOutingTypes_();
+  const typeMap = {};
+  types.forEach((t) => { typeMap[t.type_code] = t.display_name; });
+  list.forEach((r) => {
+    r.jenis_disekat_label = r.jenis_disekat.length
+      ? r.jenis_disekat.map((code) => typeMap[code] || code).join(", ")
+      : "Semua outing";
+  });
+  return { today: today, students: students, sekatan: list, outing_types: types };
 }
 
 function createSekatan(payload) {
@@ -8425,6 +8473,13 @@ function createSekatan(payload) {
   if (tamat < mula) throw new Error("Tarikh tamat mesti sama atau selepas tarikh mula.");
   if (tamat < today) throw new Error("Tarikh tamat sudah berlalu.");
   if (sebab.length < 3) throw new Error("Sebab sekatan wajib diisi.");
+  let jenis = payload.jenis_disekat;
+  if (typeof jenis === "string") jenis = jenis.split(",");
+  const validTypes = getSekatanOutingTypes_().map((t) => t.type_code);
+  jenis = (Array.isArray(jenis) ? jenis : []).map((code) => String(code || "").trim().toUpperCase())
+    .filter((code, index, arr) => code && arr.indexOf(code) === index && validTypes.indexOf(code) !== -1);
+  if (!jenis.length) throw new Error("Pilih sekurang-kurangnya satu jenis outing untuk disekat.");
+  const jenisLabel = sekatanTypeLabels_(jenis);
 
   const result = withScriptLock_(function () {
     const sheet = getSekatanSheet_();
@@ -8455,11 +8510,12 @@ function createSekatan(payload) {
         sebab: sebab,
         status: SEKATAN_STATUS.active,
         dikenakan_oleh: adminName,
-        masa_dikenakan: timestamp
+        masa_dikenakan: timestamp,
+        jenis_disekat: jenis.join(",")
       };
       appendObjectRow_(sheet, SEKATAN_HEADERS, record);
       appendAuditLog("SEKATAN_DIKENAKAN", "", "Admin", adminName,
-        JSON.stringify({ sekatan_id: record.sekatan_id, tarikh_mula: mula, tarikh_tamat: tamat }), "SEKATAN", record.student_id);
+        JSON.stringify({ sekatan_id: record.sekatan_id, tarikh_mula: mula, tarikh_tamat: tamat, jenis_disekat: jenis }), "SEKATAN", record.student_id);
       created.push({ sekatan_id: record.sekatan_id, student_id: record.student_id, nama: record.nama, kelas: record.kelas });
     });
     return { created: created, skipped: skipped };
@@ -8472,7 +8528,8 @@ function createSekatan(payload) {
       "Tempoh: " + formatSekatanDate_(mula) + " hingga " + formatSekatanDate_(tamat),
       "Sebab: " + safeTelegramCaptionValue_(sebab),
       "Oleh: " + safeTelegramCaptionValue_(adminName),
-      "Disekat: Outing & Pulang Bermalam (Kecemasan/Cuti Semester dibenarkan)",
+      "Disekat: " + safeTelegramCaptionValue_(jenisLabel),
+      "Dibenarkan: Kecemasan, Cuti Semester",
       ""].concat(lines).join("\n"));
   }
   ensureSekatanDailyTrigger_();
@@ -8516,6 +8573,7 @@ function endSekatan(payload) {
   sendTelegramMessage_(["✅ SEKATAN OUTING DITAMATKAN AWAL", "",
     "Pelajar: " + safeTelegramCaptionValue_(ended.nama) + " (" + safeTelegramCaptionValue_(ended.kelas) + ")",
     "Tempoh asal: " + formatSekatanDate_(ended.tarikh_mula) + " hingga " + formatSekatanDate_(ended.tarikh_tamat),
+    "Jenis disekat: " + safeTelegramCaptionValue_(sekatanTypeLabels_(ended.jenis_disekat)),
     "Oleh: " + safeTelegramCaptionValue_(adminName),
     catatan ? "Catatan: " + safeTelegramCaptionValue_(catatan) : ""].filter(Boolean).join("\n"));
   return { ok: true, sekatan_id: sekatanId };
