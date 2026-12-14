@@ -130,7 +130,7 @@ test("public outing projections cache config-driven and legacy behavior separate
     application_open_time: "", application_close_time: "",
     departure_allowed_days: "", earliest_departure_time: "", fixed_return_time: "",
     same_day_only: false, require_leave_date: false, require_return_date: false,
-    require_return_time: false, require_guardian_phone: false, require_guardian_relation: false,
+    require_return_time: false, require_departure_time: false, require_guardian_phone: false, require_guardian_relation: false,
     require_emergency_reason: false, require_purpose: false, require_location: false,
     require_vehicle: false, require_warden_approval: true, require_selfie: true
   });
@@ -326,7 +326,7 @@ test("semantically incomplete outing and operational cache entries fall back to 
     ...row, description: "", sort_order: 1, allowed_days: "", application_open_time: "",
     application_close_time: "", departure_allowed_days: "", earliest_departure_time: "",
     fixed_return_time: "", same_day_only: false, require_leave_date: false,
-    require_return_date: false, require_return_time: false, require_guardian_phone: false,
+    require_return_date: false, require_return_time: false, require_departure_time: false, require_guardian_phone: false,
     require_guardian_relation: false, require_emergency_reason: false, require_purpose: false,
     require_location: false, require_vehicle: false, require_warden_approval: true, require_selfie: true
   });
