@@ -13,6 +13,7 @@ Arahan pengguna: deploy terus ke live. GAS production Version 17 → **18 → 19
 - Tests: 984/987 pada akhir sesi; 3 kegagalan sedia ada sebelum perubahan (r20 commit `fb54c5e` tiada dalam shallow clone, dua semakan regex sumber). Ujian baharu: `admin-close-request-v247`, `location-pin-v248`.
 - PASS live: page `v2.4.9`, endpoint GAS v19/v20 menjawab, carian peta + pin + GPS diuji pengguna di Chrome PC. NOT VERIFIED: permohonan sebenar dengan pin/masa keluar, kad Warden & Telegram dengan data sebenar, Tutup Rekod pada rekod sebenar, popup di flow Guard/LI Luar di fon.
 - **PR #14 (frontend, cache r27)** — Link 📍 Buka di Google Maps juga dipaparkan di Admin → Pemantauan (kad) dan Admin → Rekod Master (Lihat Butiran). Kad Guard sengaja tidak memaparkan pin (arahan pengguna). Tiada perubahan GAS.
+- **PR #15 (frontend, `theme.css?v=2`)** — Dashboard Hari Ini: label kad rekod (Jenis Permohonan:, Lokasi:, dll) putih atas putih sejak tema hijau 8 Dis (`--deep-navy:#fff` dalam `theme.css`). Kini gelap. Imbasan mock semua tab: Dashboard 12 → 0; Pelajar/Warden/Admin bersih.
 - Isu diketahui: scroll tetikus/jari di atas peta menggerakkan peta, bukan page (belum dibaiki).
 
 ## 2026-12-12 — LI Luar: langkah Android dalam mesej lokasi ditolak
