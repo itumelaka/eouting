@@ -149,7 +149,8 @@
 
   function patchMonthlyExport() {
     const original = window.exportRecordsCsvV15;
-    if (typeof original !== "function" || original.__laporan) return;
+    if (typeof original !== "function") return;
+    if (original.__laporan) { rebindMonthButton(original); return; }
     const patched = function (scope) {
       if (scope !== "month") return original.apply(this, arguments);
       const p = klParts();
@@ -160,7 +161,11 @@
     };
     patched.__laporan = true;
     window.exportRecordsCsvV15 = patched;
-    // Butang sedia ada memanggil fungsi lama secara terus; ganti pendengarnya.
+    rebindMonthButton(patched);
+  }
+
+  // Butang bulanan lama memanggil fungsi asal secara terus; ganti pendengarnya.
+  function rebindMonthButton(patched) {
     const monthButton = document.getElementById("exportMonthCsvButton");
     if (monthButton && !monthButton.dataset.laporan) {
       const clone = monthButton.cloneNode(true);
