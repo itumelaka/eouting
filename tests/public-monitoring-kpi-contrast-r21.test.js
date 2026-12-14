@@ -84,6 +84,6 @@ test("r21 cache identifiers are consistent and display version remains v2.4.0", 
   assert.match(worker, /eouting-cache-v2\.4\.0-r26/);
   assert.match(worker, /assets\/style\.css\?v=2\.4\.0-r26/);
   assert.match(worker, /assets\/app\.js\?v=2\.4\.0-r26/);
-  assert.match(html, /eOuting ITU • v2\.4\.0/);
+  assert.match(html, /eOuting ITU • v2\.4\.9/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r20/);
 });

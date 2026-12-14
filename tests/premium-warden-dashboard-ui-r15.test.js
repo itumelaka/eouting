@@ -168,5 +168,5 @@ test("r15 Warden visuals remain under the r17 cache while displayed version stay
   assert.match(html, /assets\/app\.js\?v=2\.4\.0-r26/);
   assert.match(worker, /eouting-cache-v2\.4\.0-r26/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r14/);
-  assert.match(html, /eOuting ITU • v2\.4\.0/);
+  assert.match(html, /eOuting ITU • v2\.4\.9/);
 });

@@ -98,5 +98,5 @@ test("r18 behavior remains consistent under r21 and display version remains v2.4
   assert.match(html, /assets\/app\.js\?v=2\.4\.0-r26/);
   assert.match(worker, /eouting-cache-v2\.4\.0-r26/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r18/);
-  assert.match(html, /eOuting ITU • v2\.4\.0/);
+  assert.match(html, /eOuting ITU • v2\.4\.9/);
 });
