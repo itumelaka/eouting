@@ -2,6 +2,16 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-18 — LI Luar: popup besar, loading GPS/selfie (cache r31)
+
+- Patch yang dibekalkan pemilik projek diterapkan pada base `110a7b0` (Merge PR #18), 19 fail sahaja; release commit remote [adfa0ce](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00). Git tree remote disahkan sepadan tepat dengan tree commit tempatan yang diuji; penghantaran melalui sambungan GitHub tanpa force push kerana terminal tiada credentials.
+- `dialog.js?v=3`: `window.ituAlert()` untuk popup 3D satu butang, `window.ituLoading.show/update/hide()` untuk loading tengah skrin dengan tema Navy #152E40 + Lime #CEFF52.
+- `li-luar.js?v=7`: selepas pelajar ambil selfie, loading semasa mendapatkan GPS dan menghantar selfie/lokasi. Popup kejayaan dengan OK; kegagalan dengan Faham. Toast Warden/Admin kekal. Geofence 100 m dan API asal tidak berubah.
+- `index.html`, `service-worker.js`: r30 → r31; ujian rujukan cache dikemas kini. Tiada fail GAS, Sheets atau deployment GAS disentuh.
+- PASS: kedua-dua syntax check, full suite 986/988 (2 known failures sahaja); live URL biasa mengandungi kedua-dua versi JS dan cache `eouting-cache-v2.4.0-r31`; hash kedua-dua JS live sepadan dengan fail yang diuji.
+- NOT VERIFIED: flow sebenar pada telefon, GPS/selfie E2E dan Telegram. Nama ujian gagal serta had bukti di [Project Status](PROJECT_STATUS.md).
+- Panduan briefing pelajar: infografik A1 landscape (841 × 594 mm), empat langkah, QR portal; salinan PDF/PNG disediakan kepada pemilik projek secara berasingan. Rujuk [LI Luar](LI_LUAR.md) untuk manual teks. QR belum diuji dengan kamera telefon sebenar.
+
 ## 2026-12-15 — Peta pin lokasi: scroll & satelit (cache r29 → r30)
 
 - r30: butang pilihan Peta/Satelit dikecilkan (gaya input global sebelum ini membesarkan radio dan menutup tepi peta). Live disahkan: 24/24 tile satelit Esri dimuat di Chrome PC.

@@ -2,6 +2,26 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## Frontend LI Luar r31 — 18 Disember 2026
+
+Release source: [adfa0ceff5efa70db6c813e4f196ea8d34323d00](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00), base `110a7b0`; frontend sahaja.
+
+| Item | Status |
+|---|---|
+| Patch 19 fail, git am, syntax kedua-dua JS | PASS |
+| Full suite `node --test tests/*.test.js` | 986 PASS / 2 known FAIL (988 jumlah) |
+| Live index: `dialog.js?v=3`, `li-luar.js?v=7` | PASS |
+| Live service worker: `eouting-cache-v2.4.0-r31` | PASS |
+| Hash kedua-dua JS live vs local yang diuji | PASS |
+| Popup/loading pada telefon pelajar sebenar; selfie dan GPS E2E; Telegram | NOT VERIFIED |
+| QR infografik dengan kamera sebenar | NOT VERIFIED |
+
+Dua ujian gagal yang pemilik nyatakan telah gagal pada base:
+- `trusted read enforces batch limit, full-image size and safe failures`
+- `dry-run builds inspectable batches without Telegram, audit writes, row mutation or trigger installation`
+
+Tiada kegagalan tambahan dalam run r31. Tiada independent baseline rerun dalam sesi patch. Tiada perubahan GAS, Google Sheet atau deployment GAS. Infografik pelajar A1 landscape telah disediakan, dengan panduan teks di [LI Luar](LI_LUAR.md).
+
 ## v2.5.0 — 15 Disember 2026
 
 | Item | Status |

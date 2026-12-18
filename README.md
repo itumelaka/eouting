@@ -4,6 +4,10 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## Frontend r31 — 18 Disember 2026
+
+Modul pelajar LI Luar kini menggunakan popup 3D besar di tengah skrin untuk keputusan berjaya/gagal serta loading semasa mendapatkan GPS dan menghantar selfie. `dialog.js?v=3`, `li-luar.js?v=7`, cache `eouting-cache-v2.4.0-r31`. Live GitHub Pages disahkan pada commit [adfa0ce](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00); 986/988 ujian lulus, dua known failures sahaja. Tiada perubahan GAS/Sheets. Panduan briefing pelajar dan had verification: [LI Luar](docs/LI_LUAR.md) / [Project Status](docs/PROJECT_STATUS.md).
+
 ## v2.5.0 — 15 Disember 2026
 
 Tema seragam untuk semua page: biru gelap **#152E40** + hijau lime **#CEFF52** (`theme.css?v=3`, `glass.css?v=3`, cache r28). Frontend sahaja. Butiran: [Changelog](docs/CHANGELOG.md).
@@ -14,7 +18,7 @@ GAS production **Version 20**, frontend **v2.4.9** (cache r26). Baharu: checkbox
 
 ## Modul LI Luar — 11 Disember 2026
 
-Modul baharu untuk pelajar ITU yang LI di luar tetapi tinggal di asrama ITU: Check Out / Sampai Tempat L.I. / Check In dengan selfie dan GPS (Check Out/In dalam 100 m dari parking motor ITU), Telegram setiap aktiviti, pemantauan Warden/HEP/Admin, trigger 12 malam. Data dalam tab `LI_LUAR_LOG`. GAS production **Version 13**, frontend `li-luar.js?v=5`. Ujian dengan fon sebenar belum dibuat. Butiran: [LI Luar](docs/LI_LUAR.md).
+Modul baharu untuk pelajar ITU yang LI di luar tetapi tinggal di asrama ITU: Check Out / Sampai Tempat L.I. / Check In dengan selfie dan GPS (Check Out/In dalam 100 m dari parking motor ITU), Telegram setiap aktiviti, pemantauan Warden/HEP/Admin, trigger 12 malam. Data dalam tab `LI_LUAR_LOG`. Pelancaran asal GAS **Version 13** (11 Disember); frontend terkini `li-luar.js?v=7` (r31). Ujian dengan fon sebenar belum dibuat. Butiran: [LI Luar](docs/LI_LUAR.md).
 
 ## Checkpoint 4 Oktober 2026
 
@@ -76,7 +80,7 @@ Get-Content gas/Code.gs -Raw -Encoding utf8 | node --check -
 git diff --check
 ```
 
-Command full suite bukan dakwaan full suite semasa sudah PASS. Full **744/744** ialah close-out **27 Ogos**; focused **164/164** ialah implementation gate **4 Oktober**. Dokumentasi ini tidak mengarahkan deploy atau migration.
+Full suite pada 18 Disember 2026: **986 PASS / 2 known FAIL**; bukan clean pass. Rujuk [Project Status](docs/PROJECT_STATUS.md) untuk nama ujian dan had verification. Full **744/744** ialah close-out **27 Ogos**; focused **164/164** ialah implementation gate **4 Oktober**. Dokumentasi ini tidak mengarahkan deploy atau migration.
 
 ## Dokumentasi projek
 
