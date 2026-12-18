@@ -46,6 +46,27 @@
     } catch (e) { /* abaikan */ }
   }
 
+  // 18 Dis 2026: popup besar tengah skrin untuk pelajar (ituAlert); fallback toast kecil jika dialog.js tiada.
+  function popup(ok, message, title) {
+    try {
+      if (typeof window.ituAlert === "function") {
+        window.ituAlert(message, ok
+          ? { title: title || "Berjaya", tone: "green", icon: "✓", okText: "OK" }
+          : { title: title || "Tidak Berjaya", tone: "red", icon: "!", okText: "Faham" });
+        return;
+      }
+      if (ok) showSuccess(message, title || "LI Luar"); else showError(message, title || "LI Luar");
+    } catch (e) { /* abaikan */ }
+  }
+
+  function loading(text, sub, icon) {
+    try { if (window.ituLoading) window.ituLoading.show(text, sub, icon); } catch (e) { /* abaikan */ }
+  }
+
+  function stopLoading() {
+    try { if (window.ituLoading) window.ituLoading.hide(); } catch (e) { /* abaikan */ }
+  }
+
   const ITU_POINT = { lat: 2.3838333, lng: 102.0891111 };
   const RADIUS_M = 100;
   const MAX_ACCURACY_M = 100;
@@ -230,6 +251,7 @@
     const actions = { KELUAR: "liLuarCheckOut", SAMPAI: "liLuarArrive", MASUK: "liLuarCheckIn" };
     try {
       if (msg) msg.textContent = "📍 Mendapatkan lokasi GPS... tunggu sebentar.";
+      loading("Mendapatkan lokasi GPS...", "Tunggu sebentar. Pastikan Location dihidupkan.", "📍");
       const gps = await getGps();
       if (gps.accuracy > MAX_ACCURACY_M) {
         throw new Error(`Isyarat GPS lemah (ketepatan ${Math.round(gps.accuracy)} m). Sila ke kawasan terbuka dan cuba lagi.`);
@@ -241,6 +263,7 @@
         }
       }
       if (msg) msg.textContent = "Menghantar selfie & lokasi... jangan tutup aplikasi.";
+      loading("Menghantar selfie & lokasi...", "Jangan tutup aplikasi.", "📤");
       const compressed = await compressReturnSelfie(file);
       const payload = Object.assign(studentCreds(), {
         image_base64: compressed.base64,
@@ -257,13 +280,16 @@
         tempat_li: stage === "KELUAR" ? tempat : (state.studentStatus && state.studentStatus.tempat_li) || tempat
       });
       paintStudentCard();
-      toast(true, `${labels[stage]} berjaya direkod.`);
+      stopLoading();
+      popup(true, `${labels[stage]} berjaya direkod.`, labels[stage]);
     } catch (error) {
+      stopLoading();
       if (msg) msg.textContent = (error && error.message) || "Gagal dihantar. Sila cuba lagi.";
-      toast(false, (error && error.message) || "Gagal dihantar. Sila cuba lagi.");
+      popup(false, (error && error.message) || "Gagal dihantar. Sila cuba lagi.", `${labels[stage]} Tidak Berjaya`);
       if (card) card.querySelectorAll("button").forEach((b) => { b.disabled = false; });
       loadStudentStatus(true);
     } finally {
+      stopLoading();
       state.busy = false;
     }
   }
