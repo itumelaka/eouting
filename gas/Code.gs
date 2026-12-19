@@ -9120,8 +9120,8 @@ function validateHukumanStaff_(payload) {
     const warden = findActiveWarden_(data.nama_warden || data.warden_name || data.name, data.pin);
     if (warden) {
       const isHep = deriveWardenStaffRole(warden) === "HEP";
-      // 19 Dis 2026: Warden juga boleh tetapkan / batalkan hukuman slot (permintaan pemilik).
-      return { role: isHep ? "HEP" : "Warden", name: warden.nama_warden || "", canAssign: true };
+      // Warden: pantau dashboard sahaja. HEP (dan Admin): tetapkan slot & tindakan atas slot.
+      return { role: isHep ? "HEP" : "Warden", name: warden.nama_warden || "", canAssign: isHep };
     }
   }
   throw new Error("Akses staf (Warden/HEP) atau Admin diperlukan.");
@@ -9129,7 +9129,7 @@ function validateHukumanStaff_(payload) {
 
 function requireHukumanAssigner_(payload) {
   const staff = validateHukumanStaff_(payload);
-  if (!staff.canAssign) throw new Error("Hanya Warden/HEP atau Admin boleh menetapkan / membatalkan hukuman slot.");
+  if (!staff.canAssign) throw new Error("Hanya HEP atau Admin boleh menetapkan / membatalkan hukuman slot.");
   return staff;
 }
 
@@ -9559,9 +9559,9 @@ function createHukumanSlot(payload) {
 }
 
 // Staf: tindakan manual atas satu slot (tidak wajib).
-// SELESAI, TIDAK_HADIR (+ slot ganti auto) — semua staf; BATAL, GANTI — HEP/Admin.
+// SELESAI, TIDAK_HADIR (+ slot ganti auto), BATAL, GANTI — HEP/Admin sahaja.
 function updateHukumanSlot(payload) {
-  const staff = validateHukumanStaff_(payload);
+  const staff = requireHukumanAssigner_(payload); // Warden pantau sahaja
   const slotId = String(payload && payload.slot_id || "").trim();
   const tindakan = String(payload && payload.tindakan || "").trim().toUpperCase();
   const catatan = String(payload && payload.catatan || "").trim().slice(0, 300);
