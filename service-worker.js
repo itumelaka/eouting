@@ -7,6 +7,7 @@ const APP_SHELL_ASSETS = [
   "./assets/dialog.js?v=3",
   "./assets/lokasi-pin.js?v=2",
   "./assets/app.js?v=2.4.0-r31",
+  "./assets/hukuman-slot.js?v=1",
   "./assets/pwa-logo.png",
   "./assets/eouting-header-logo.png",
   "./assets/icons/icon-192.png",
