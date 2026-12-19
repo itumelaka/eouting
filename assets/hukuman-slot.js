@@ -67,8 +67,8 @@
       .hslot-ticker-track b{color:#ceff52 !important;-webkit-text-fill-color:#ceff52 !important}
       .hslot-ticker-track .sep{margin:0 14px;opacity:.5}
       .hslot-ticker:hover .hslot-ticker-track{animation-play-state:paused}
-      html body .hslot-ticker .hslot-ticker-track{animation:hslotTicker var(--dur,30s) linear infinite !important}
-      html body .hslot-ticker:hover .hslot-ticker-track{animation-play-state:paused !important}
+      html body #accessScreen .hslot-ticker .hslot-ticker-track,html body #appWorkspace .hslot-ticker .hslot-ticker-track,html body .hslot-ticker .hslot-ticker-track{animation:hslotTicker var(--dur,30s) linear infinite !important}
+      html body #accessScreen .hslot-ticker:hover .hslot-ticker-track,html body #appWorkspace .hslot-ticker:hover .hslot-ticker-track{animation-play-state:paused !important}
       @keyframes hslotTicker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
       .hslot-banner a{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:12px;background:#152e40;color:#ceff52;font-weight:800;text-decoration:none}
     `;
