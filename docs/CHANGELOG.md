@@ -2,6 +2,13 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-19 — eSlot: hukuman slot reban (GAS Version 21 → 24)
+
+- PWA baharu eSlot ([itumelaka/eslotitu](https://github.com/itumelaka/eslotitu)) berkongsi backend ini; tab `HUKUMAN_SLOT`. Butiran: [eSlot](ESLOT.md).
+- GAS: blok `eSLOT — HUKUMAN SLOT`; v21 asas, v22 ticker awam, v24 Warden view-only (hanya HEP/Admin tetapkan). `submitRequest` menyekat outing pada hujung minggu slot.
+- Frontend: `assets/hukuman-slot.js` (PR #19, #23, #24, #25): tag nama, banner, sekat jenis outing, ticker "SLOT MINGGU INI".
+- PASS: ticker live dengan slot sebenar. NOT VERIFIED: lapor diri pelatih di fon sebenar, Telegram gambar.
+
 ## 2026-12-18 — LI Luar: popup besar, loading GPS/selfie (cache r31)
 
 - Patch yang dibekalkan pemilik projek diterapkan pada base `110a7b0` (Merge PR #18), 19 fail sahaja; release commit remote [adfa0ce](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00). Git tree remote disahkan sepadan tepat dengan tree commit tempatan yang diuji; penghantaran melalui sambungan GitHub tanpa force push kerana terminal tiada credentials.
