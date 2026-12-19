@@ -4,6 +4,10 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## eSlot — 19 Disember 2026
+
+Modul hukuman slot reban sebagai PWA berasingan ([eSlot](https://itumelaka.github.io/eslotitu/)) berkongsi GAS ini (tab `HUKUMAN_SLOT`, GAS **Version 24**). Hanya HEP/Admin tetapkan slot; Warden pantau sahaja. Pelatih slot disekat outing pada hujung minggu slot dan nama mereka keluar dalam pengumuman bergerak di page depan eOuting. Butiran: [eSlot](docs/ESLOT.md).
+
 ## Frontend r31 — 18 Disember 2026
 
 Modul pelajar LI Luar kini menggunakan popup 3D besar di tengah skrin untuk keputusan berjaya/gagal serta loading semasa mendapatkan GPS dan menghantar selfie. `dialog.js?v=3`, `li-luar.js?v=7`, cache `eouting-cache-v2.4.0-r31`. Live GitHub Pages disahkan pada commit [adfa0ce](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00); 986/988 ujian lulus, dua known failures sahaja. Tiada perubahan GAS/Sheets. Panduan briefing pelajar dan had verification: [LI Luar](docs/LI_LUAR.md) / [Project Status](docs/PROJECT_STATUS.md).
@@ -91,6 +95,7 @@ Full suite pada 18 Disember 2026: **986 PASS / 2 known FAIL**; bukan clean pass.
 | [Architecture](docs/ARCHITECTURE.md) | Authority, komponen dan API boundaries |
 | [Database](docs/DATABASE.md) | Schema, mapping dan reconciliation |
 | [Flow](docs/FLOW.md) | Lifecycle dan role flow |
+| [eSlot](docs/ESLOT.md) | Hukuman slot reban: PWA eSlot, sekatan outing, ticker |
 | [LI Luar](docs/LI_LUAR.md) | Modul pelajar LI di luar yang tinggal di asrama (selfie + GPS) |
 | [Deployment](docs/DEPLOYMENT.md) | Runbook deployment/rollback |
 | [Release Checklist](RELEASE_CHECKLIST.md) | Go/No-Go gates |
