@@ -54,6 +54,20 @@
       .hslot-banner{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#fff5f5;border:2px solid #b8323d;color:#7a1f27}
       .hslot-banner h3{margin:0 0 6px;font-size:1.05rem;color:#b8323d}
       .hslot-banner p{margin:4px 0;font-size:.92rem}
+      .hslot-ticker{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:18px;overflow:hidden;
+        background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.06));border:1px solid rgba(206,255,82,.45);
+        box-shadow:0 18px 44px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+      .hslot-ticker[hidden]{display:none}
+      .app-workspace .hslot-ticker{background:#152e40;border-color:#ceff52}
+      .hslot-ticker-label{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:#ceff52;color:#152e40 !important;
+        -webkit-text-fill-color:#152e40 !important;font-size:.78rem;font-weight:900;letter-spacing:.3px}
+      .hslot-ticker-viewport{flex:1;overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+      .hslot-ticker-track{display:inline-block;padding-left:100%;white-space:nowrap;animation:hslotTicker var(--dur,30s) linear infinite;
+        color:#fbf6f0 !important;-webkit-text-fill-color:#fbf6f0 !important;font-weight:700;font-size:.95rem}
+      .hslot-ticker-track b{color:#ceff52 !important;-webkit-text-fill-color:#ceff52 !important}
+      .hslot-ticker-track .sep{margin:0 14px;opacity:.5}
+      .hslot-ticker:hover .hslot-ticker-track{animation-play-state:paused}
+      @keyframes hslotTicker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
       .hslot-banner a{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:12px;background:#152e40;color:#ceff52;font-weight:800;text-decoration:none}
     `;
     document.head.appendChild(style);
@@ -166,7 +180,66 @@
     if (state.data) apply(); else load(false);
   }
 
+
+  // ---------- Pengumuman bergerak: pelatih hukuman slot hujung minggu ini (data awam eSlot) ----------
+  const HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+  const BULAN = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"];
+  function fmtDay(key) {
+    const m = String(key || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return key || "";
+    const d = new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00+08:00`);
+    return `${HARI[d.getDay()]} ${Number(m[3])} ${BULAN[Number(m[2]) - 1]}`;
+  }
+
+  function ensureTicker(id, anchor, before) {
+    let box = document.getElementById(id);
+    if (box || !anchor || !anchor.parentNode) return box;
+    box = document.createElement("section");
+    box.id = id;
+    box.className = "hslot-ticker";
+    box.hidden = true;
+    box.setAttribute("aria-label", "Pengumuman hukuman slot minggu ini");
+    box.innerHTML = `<strong class="hslot-ticker-label">🐔 SLOT MINGGU INI</strong><div class="hslot-ticker-viewport"><div class="hslot-ticker-track"></div></div>`;
+    if (before) anchor.parentNode.insertBefore(box, anchor);
+    else anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    return box;
+  }
+
+  async function loadTicker() {
+    const access = document.querySelector("#accessScreen .access-heading");
+    const tabs = document.querySelector("#appWorkspace .tabs");
+    const boxes = [ensureTicker("hslotTickerPublic", access, false), ensureTicker("hslotTickerApp", tabs, true)].filter(Boolean);
+    if (!boxes.length) return;
+    let data = null;
+    try {
+      const url = (typeof getGasWebAppUrlV200 === "function" ? getGasWebAppUrlV200() : "") ||
+        (typeof GAS_WEB_APP_URL !== "undefined" ? GAS_WEB_APP_URL : "");
+      if (!url || /workers\.dev/.test(url)) return;
+      const res = await fetch(`${url}?action=getHukumanTicker`, { cache: "no-store" });
+      const json = await res.json();
+      data = json && json.ok ? json.data : null;
+    } catch (error) {
+      data = null;
+    }
+    const list = (data && data.senarai) || [];
+    const wk = (data && data.hujung_minggu) || [];
+    const html = list.length ? wk.map((d) => {
+      const rows = list.filter((r) => r.tarikh === d);
+      return rows.length ? `<b>${esc(fmtDay(d))}:</b> ${rows.map((r) => `${esc(r.nama)} (${esc(r.kelas)})`).join(", ")}` : "";
+    }).filter(Boolean).concat(["Pelatih di atas tidak dibenarkan outing pada hujung minggu tersebut"]).join('<span class="sep">•</span>') : "";
+    boxes.forEach((box) => {
+      box.hidden = !list.length;
+      const track = box.querySelector(".hslot-ticker-track");
+      if (track && html) {
+        track.innerHTML = html;
+        track.style.setProperty("--dur", `${Math.max(18, Math.round(track.textContent.length * 0.22))}s`);
+      }
+    });
+  }
+
   injectStyle();
+  loadTicker();
+  setInterval(loadTicker, 5 * 60 * 1000);
   wrap("renderStudent", afterStudentRender);
   wrap("renderStudentOutingTypesV200", () => { if (state.data) apply(); });
 })();
