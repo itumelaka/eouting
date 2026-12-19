@@ -2,6 +2,14 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-19 — Guard: butang Sahkan Masuk nampak kosong (cache r31 → r32)
+
+- Punca: `theme.css` (tema Navy + Lime) memberi butang `.in-button` di dashboard Guard latar #152E40 **dan** teks #152E40, jadi butang Sahkan Masuk kelihatan seperti bar gelap kosong.
+- `theme.css?v=4`: blok pembetulan di hujung fail — teks putih atas butang Sahkan Masuk (Guard), butang tindakan pelajar (`#pelajar .action-button`) dan kad keutamaan Warden `warden-urgency-action-required`, yang mempunyai isu sama. Butang Sahkan Keluar dan logik tidak berubah.
+- `index.html`, `service-worker.js`: cache r31 → r32; ujian rujukan cache dikemas kini. Tiada fail GAS, Sheets atau deployment GAS disentuh.
+- PASS: computed style butang Sahkan Masuk = latar rgb(21,46,64), teks putih (render tempatan Chrome); full suite 986/988 (2 known failures sama seperti sebelum ini).
+- NOT VERIFIED: paparan live Guard/Warden selepas deploy dengan data sebenar.
+
 ## 2026-12-19 — eSlot: hukuman slot reban (GAS Version 21 → 24)
 
 - PWA baharu eSlot ([itumelaka/eslotitu](https://github.com/itumelaka/eslotitu)) berkongsi backend ini; tab `HUKUMAN_SLOT`. Butiran: [eSlot](ESLOT.md).

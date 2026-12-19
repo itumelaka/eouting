@@ -572,3 +572,9 @@ body #appWorkspace .tab-button.active,body #admin .admin-tab.active,body #admin 
 body #appWorkspace .tab-button.active *,body #admin .admin-tab.active *,body #admin [role=tab][aria-selected=true] *{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}
 body #appWorkspace .session-bar{border-left:5px solid #ceff52 !important}
 body .badge.badge-overnight{background:#152e40 !important;border-color:#152e40 !important;color:#ceff52 !important;-webkit-text-fill-color:#ceff52 !important}
+/* 19 Dis 2026: teks biru gelap atas butang/label biru gelap (tak nampak) -> teks putih/lime */
+body #appWorkspace #guard .action-button.in-button,body #appWorkspace #guard .action-button.in-button *,
+body #appWorkspace #pelajar .action-button:not(:disabled):not([aria-disabled="true"]):not(.danger-action):not(.secondary-action),
+body #appWorkspace #warden .warden-urgency-action-required,body #appWorkspace #warden .warden-urgency-action-required *{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}
+body #appWorkspace #guard .action-button.in-button{background:#152e40 !important;border-color:#152e40 !important;font-weight:800;box-shadow:inset 0 -3px 0 #ceff52}
+body #appWorkspace #guard .action-button.in-button:hover{background:#1d3d55 !important}
