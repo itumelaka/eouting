@@ -526,6 +526,7 @@ function doGet(e) {
     if (action === "getCurrentHostelSummary") return jsonResponse(getCurrentHostelSummary());
     if (action === "getOutingStats") return jsonResponse(getOutingStats(e.parameter || {}));
     if (action === "getOutingTypes") return jsonResponse(getOutingTypes());
+    if (action === "getHukumanTicker") return jsonResponse(getHukumanTicker());
 
     return errorResponse("Unknown action.");
   } catch (error) {
@@ -9644,4 +9645,24 @@ function getHukumanPengumuman(payload) {
   return { today: today, hujung_minggu: weekend,
     waktu: { lapor_mula: HUKUMAN_LAPOR_MULA, lapor_tamat: HUKUMAN_LAPOR_TAMAT, habis_tamat: HUKUMAN_HABIS_TAMAT },
     senarai: list };
+}
+
+// Awam (doGet): teks bergerak di skrin depan eSlot — nama & kelas pelatih slot hujung minggu ini sahaja.
+function getHukumanTicker() {
+  const today = hukumanToday_();
+  const weekend = hukumanCurrentWeekend_(today);
+  let records = [];
+  try { records = readHukumanRecords_(); } catch (error) { records = []; }
+  const seen = {};
+  const senarai = records
+    .filter((r) => weekend.indexOf(r.tarikh) !== -1 && r.status !== HUKUMAN_STATUS.cancelled)
+    .sort((a, b) => a.tarikh.localeCompare(b.tarikh) || a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama))
+    .filter((r) => {
+      const key = r.tarikh + "|" + normalizeText_(r.student_id);
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    })
+    .map((r) => ({ nama: r.nama, kelas: r.kelas, tarikh: r.tarikh }));
+  return { today: today, hujung_minggu: weekend, senarai: senarai };
 }
