@@ -9120,7 +9120,8 @@ function validateHukumanStaff_(payload) {
     const warden = findActiveWarden_(data.nama_warden || data.warden_name || data.name, data.pin);
     if (warden) {
       const isHep = deriveWardenStaffRole(warden) === "HEP";
-      return { role: isHep ? "HEP" : "Warden", name: warden.nama_warden || "", canAssign: isHep };
+      // 19 Dis 2026: Warden juga boleh tetapkan / batalkan hukuman slot (permintaan pemilik).
+      return { role: isHep ? "HEP" : "Warden", name: warden.nama_warden || "", canAssign: true };
     }
   }
   throw new Error("Akses staf (Warden/HEP) atau Admin diperlukan.");
@@ -9128,7 +9129,7 @@ function validateHukumanStaff_(payload) {
 
 function requireHukumanAssigner_(payload) {
   const staff = validateHukumanStaff_(payload);
-  if (!staff.canAssign) throw new Error("Hanya HEP atau Admin boleh menetapkan / membatalkan hukuman slot.");
+  if (!staff.canAssign) throw new Error("Hanya Warden/HEP atau Admin boleh menetapkan / membatalkan hukuman slot.");
   return staff;
 }
 
