@@ -526,6 +526,7 @@ function doGet(e) {
     if (action === "getCurrentHostelSummary") return jsonResponse(getCurrentHostelSummary());
     if (action === "getOutingStats") return jsonResponse(getOutingStats(e.parameter || {}));
     if (action === "getOutingTypes") return jsonResponse(getOutingTypes());
+    if (action === "getHukumanPengumuman") return jsonResponse(getHukumanPengumuman());
 
     return errorResponse("Unknown action.");
   } catch (error) {
@@ -611,6 +612,11 @@ function doPost(e) {
     if (action === "createSekatan") return jsonResponse(createSekatan(payload));
     if (action === "endSekatan") return jsonResponse(endSekatan(payload));
     if (action === "getSekatanStatus") return jsonResponse(getSekatanStatus(payload));
+    if (action === "getHukumanSlotStatus") return jsonResponse(getHukumanSlotStatus(payload));
+    if (action === "hukumanLaporDiri") return jsonResponse(hukumanLaporDiri(payload));
+    if (action === "getHukumanDashboard") return jsonResponse(getHukumanDashboard(payload));
+    if (action === "createHukumanSlot") return jsonResponse(createHukumanSlot(payload));
+    if (action === "updateHukumanSlot") return jsonResponse(updateHukumanSlot(payload));
     if (action === "exportAdminRecords") return jsonResponse(exportAdminRecords(payload));
     if (action === "getAdminLateReport") return jsonResponse(getAdminLateReport(payload));
     if (action === "getLiLuarReport") return jsonResponse(getLiLuarReport(payload));
@@ -2635,6 +2641,7 @@ if (!studentId || !noMatrik) {
   }
 
   assertNotSekatan_(student, requestType);
+  assertNotHukumanSlot_(student, requestType, payload);
 
 const requiresWardenApproval = !submissionConfig || submissionConfig.require_warden_approval;
 const computedInitialStatus = validateInitialRequestStatus_(
@@ -8951,4 +8958,517 @@ function getLiLuarReport(payload) {
   }));
   return { generated_at: now_(), start: range.start, end: range.end, ringkasan: ringkasan,
     butiran: butiran, truncated: logs.length > REPORT_MAX_ROWS };
+}
+
+// =====================================================================
+// eSLOT — HUKUMAN SLOT (19 Dis 2026)
+// App berasingan (eslot/) yang berkongsi GAS + spreadsheet eOuting.
+// HEP/Admin tetapkan pelatih bermasalah bertugas di reban pada Sabtu/Ahad.
+// Pelatih lapor diri dalam eSlot (selfie + GPS) — ganti gambar ke grup WhatsApp.
+// Staf bertugas (Warden/HEP/Admin) sahkan hadir pagi & tandakan selesai tengah hari.
+// Pelatih yang ada slot TIDAK boleh mohon outing pada hujung minggu slot tersebut
+// (kecuali Kecemasan & Cuti Semester) — dikuatkuasa dalam submitRequest.
+// Data dalam tab HUKUMAN_SLOT: satu baris = satu slot (seorang pelatih, satu tarikh).
+// =====================================================================
+const HUKUMAN_SHEET = "HUKUMAN_SLOT";
+const HUKUMAN_HEADERS = [
+  "slot_id", "kumpulan_id", "student_id", "no_matrik", "nama", "kelas", "tarikh", "sebab", "status",
+  "dikenakan_oleh", "masa_dikenakan", "ganti_untuk",
+  "masa_lapor", "selfie_lapor_id", "lokasi_lapor", "gps_lapor",
+  "disahkan_oleh", "masa_sah", "diselesaikan_oleh", "masa_selesai",
+  "catatan", "updated_at"
+];
+const HUKUMAN_STATUS = {
+  scheduled: "DIJADUALKAN",
+  reported: "LAPOR_DIRI",
+  present: "HADIR",
+  done: "SELESAI",
+  absent: "TIDAK_HADIR",
+  cancelled: "DIBATALKAN"
+};
+// Waktu hukuman: awal pagi hingga tengah hari. Pelatih hanya boleh lapor diri dalam tetingkap ini.
+const HUKUMAN_LAPOR_MULA = "06:00";
+const HUKUMAN_LAPOR_TAMAT = "12:00";
+// Titik reban. null = GPS direkod sahaja (tiada had jarak). Isi { lat, lng } untuk had radius.
+const HUKUMAN_REBAN_POINT = null;
+const HUKUMAN_REBAN_RADIUS_M = 200;
+const HUKUMAN_ALLOWED_TYPES = ["KECEMASAN", "CUTI_SEMESTER"];
+const HUKUMAN_MAX_BATCH = 100;
+const HUKUMAN_MAX_DATES = 12;
+
+function getHukumanSheet_() {
+  const sheet = getSheet_(HUKUMAN_SHEET);
+  ensureHeaders_(sheet, HUKUMAN_HEADERS);
+  return sheet;
+}
+
+function hukumanText_(value) {
+  if (Object.prototype.toString.call(value) === "[object Date]" && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, "Asia/Kuala_Lumpur", "yyyy-MM-dd HH:mm:ss");
+  }
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+function hukumanRecord_(row) {
+  return {
+    slot_id: hukumanText_(row.slot_id),
+    kumpulan_id: hukumanText_(row.kumpulan_id),
+    student_id: hukumanText_(row.student_id),
+    nama: hukumanText_(row.nama),
+    kelas: hukumanText_(row.kelas),
+    tarikh: normalizeDateKey_(row.tarikh),
+    sebab: hukumanText_(row.sebab),
+    status: hukumanText_(row.status).toUpperCase() || HUKUMAN_STATUS.scheduled,
+    dikenakan_oleh: hukumanText_(row.dikenakan_oleh),
+    masa_dikenakan: hukumanText_(row.masa_dikenakan),
+    ganti_untuk: hukumanText_(row.ganti_untuk),
+    masa_lapor: hukumanText_(row.masa_lapor),
+    ada_selfie: hasCellValue_(row.selfie_lapor_id),
+    peta_lapor: liLuarMapLink_(row.lokasi_lapor),
+    gps_lapor: hukumanText_(row.gps_lapor),
+    disahkan_oleh: hukumanText_(row.disahkan_oleh),
+    masa_sah: hukumanText_(row.masa_sah),
+    diselesaikan_oleh: hukumanText_(row.diselesaikan_oleh),
+    masa_selesai: hukumanText_(row.masa_selesai),
+    catatan: hukumanText_(row.catatan),
+    updated_at: hukumanText_(row.updated_at)
+  };
+}
+
+// Rekod tanpa no_matrik/sebab/Drive ID — untuk pengumuman awam eSlot.
+function hukumanPublicRecord_(record) {
+  return { nama: record.nama, kelas: record.kelas, tarikh: record.tarikh, status: record.status };
+}
+
+function hukumanToday_() {
+  return formatDate_(new Date());
+}
+
+function hukumanNowHm_() {
+  return Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "HH:mm");
+}
+
+function hukumanDayOfWeek_(dateKey) {
+  return new Date(dateKey + "T12:00:00+08:00").getDay();
+}
+
+function hukumanAddDays_(dateKey, days) {
+  const date = new Date(dateKey + "T12:00:00+08:00");
+  date.setDate(date.getDate() + days);
+  return formatDate_(date);
+}
+
+// Sabtu & Ahad bagi hujung minggu yang mengandungi tarikh slot.
+function hukumanWeekendKeys_(dateKey) {
+  const day = hukumanDayOfWeek_(dateKey);
+  const saturday = day === 0 ? hukumanAddDays_(dateKey, -1) : dateKey;
+  return [saturday, hukumanAddDays_(saturday, 1)];
+}
+
+// Hujung minggu semasa (jika hari ini Sabtu/Ahad) atau yang akan datang.
+function hukumanCurrentWeekend_(today) {
+  const day = hukumanDayOfWeek_(today);
+  if (day === 6 || day === 0) return hukumanWeekendKeys_(today);
+  return hukumanWeekendKeys_(hukumanAddDays_(today, 6 - day));
+}
+
+function isHukumanBlockingStatus_(status) {
+  return status !== HUKUMAN_STATUS.cancelled;
+}
+
+function isHukumanPendingStatus_(status) {
+  return status === HUKUMAN_STATUS.scheduled || status === HUKUMAN_STATUS.reported || status === HUKUMAN_STATUS.present;
+}
+
+function readHukumanRecords_() {
+  return getRowsAsObjects_(getHukumanSheet_()).map(hukumanRecord_);
+}
+
+function findHukumanRow_(slotId) {
+  const sheet = getHukumanSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return null;
+  const headers = values[0].map((header) => String(header).trim());
+  const idIndex = headers.indexOf("slot_id");
+  for (let i = 1; i < values.length; i += 1) {
+    if (String(values[i][idIndex]).trim() === String(slotId).trim()) {
+      const row = {};
+      headers.forEach((header, index) => { row[header] = values[i][index]; });
+      return { sheet: sheet, rowNumber: i + 1, row: row, record: hukumanRecord_(row) };
+    }
+  }
+  return null;
+}
+
+function validateHukumanStaff_(payload) {
+  const data = payload || {};
+  const role = normalizeText_(data.role);
+  if (role === "admin") {
+    const admin = validateAdminCredentials_(data);
+    return { role: "Admin", name: (admin && (admin.nama_admin || admin.admin_id)) || "Admin", canAssign: true };
+  }
+  if (role === "warden") {
+    const warden = findActiveWarden_(data.nama_warden || data.warden_name || data.name, data.pin);
+    if (warden) {
+      const isHep = deriveWardenStaffRole(warden) === "HEP";
+      return { role: isHep ? "HEP" : "Warden", name: warden.nama_warden || "", canAssign: isHep };
+    }
+  }
+  throw new Error("Akses staf (Warden/HEP) atau Admin diperlukan.");
+}
+
+function requireHukumanAssigner_(payload) {
+  const staff = validateHukumanStaff_(payload);
+  if (!staff.canAssign) throw new Error("Hanya HEP atau Admin boleh menetapkan / membatalkan hukuman slot.");
+  return staff;
+}
+
+// Dipanggil oleh submitRequest. Tidak menyekat jika tab HUKUMAN_SLOT bermasalah.
+function assertNotHukumanSlot_(student, requestType, payload) {
+  const code = String(requestType || "").trim().toUpperCase();
+  if (HUKUMAN_ALLOWED_TYPES.indexOf(code) !== -1) return;
+  let records = [];
+  try {
+    records = readHukumanRecords_();
+  } catch (error) {
+    return;
+  }
+  const today = hukumanToday_();
+  const start = normalizeDateKey_(payload && payload.tarikh) || today;
+  const end = normalizeDateKey_(payload && payload.tarikh_balik) || start;
+  const key = normalizeText_(student.student_id);
+  const hit = records
+    .filter((r) => normalizeText_(r.student_id) === key && isHukumanBlockingStatus_(r.status) && r.tarikh)
+    .filter((r) => hukumanWeekendKeys_(r.tarikh).some((day) => day >= start && day <= end))
+    .sort((a, b) => a.tarikh.localeCompare(b.tarikh))[0];
+  if (hit) {
+    throw new Error("Anda dikenakan hukuman slot di reban pada " + formatSekatanDate_(hit.tarikh) +
+      ". Outing pada hujung minggu tersebut tidak dibenarkan (kecuali Kecemasan / Cuti Semester). Sila hubungi HEP.");
+  }
+}
+
+function hukumanStudentSummary_(records, studentId, today) {
+  const key = normalizeText_(studentId);
+  const own = records.filter((r) => normalizeText_(r.student_id) === key && r.status !== HUKUMAN_STATUS.cancelled)
+    .sort((a, b) => a.tarikh.localeCompare(b.tarikh));
+  const upcoming = own.filter((r) => r.tarikh >= today && isHukumanPendingStatus_(r.status));
+  const blockedWeekends = [];
+  own.filter((r) => r.tarikh && hukumanWeekendKeys_(r.tarikh)[1] >= today).forEach((r) => {
+    const keys = hukumanWeekendKeys_(r.tarikh);
+    if (blockedWeekends.indexOf(keys[0]) === -1) blockedWeekends.push(keys[0]);
+  });
+  return {
+    jumlah: own.length,
+    selesai: own.filter((r) => r.status === HUKUMAN_STATUS.done).length,
+    tidak_hadir: own.filter((r) => r.status === HUKUMAN_STATUS.absent).length,
+    baki: upcoming.length,
+    sedang_hukuman: blockedWeekends.length > 0,
+    slot_akan_datang: upcoming,
+    hujung_minggu_disekat: blockedWeekends.map((saturday) => [saturday, hukumanAddDays_(saturday, 1)])
+  };
+}
+
+// Pelajar: status hukuman sendiri (dipanggil oleh eSlot dan eOuting).
+function getHukumanSlotStatus(payload) {
+  const student = requireLiLuarStudent_(payload);
+  const today = hukumanToday_();
+  const records = readHukumanRecords_();
+  const summary = hukumanStudentSummary_(records, student.student_id, today);
+  const own = records.filter((r) => normalizeText_(r.student_id) === normalizeText_(student.student_id))
+    .sort((a, b) => b.tarikh.localeCompare(a.tarikh));
+  const slotHariIni = own.find((r) => r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled) || null;
+  const hm = hukumanNowHm_();
+  return Object.assign(summary, {
+    today: today,
+    masa_kini: hm,
+    waktu_lapor: { mula: HUKUMAN_LAPOR_MULA, tamat: HUKUMAN_LAPOR_TAMAT },
+    slot_hari_ini: slotHariIni,
+    boleh_lapor: Boolean(slotHariIni && slotHariIni.status === HUKUMAN_STATUS.scheduled &&
+      hm >= HUKUMAN_LAPOR_MULA && hm < HUKUMAN_LAPOR_TAMAT),
+    sejarah: own.slice(0, 60)
+  });
+}
+
+function saveHukumanSelfie_(image, student) {
+  const folderId = PropertiesService.getScriptProperties().getProperty("SELFIE_FOLDER_ID");
+  if (!folderId) throw new Error("Folder bukti selfie belum disediakan. Hubungi pentadbir.");
+  let folder;
+  try {
+    folder = DriveApp.getFolderById(folderId);
+    folder.getName();
+  } catch (error) {
+    throw new Error("Folder bukti selfie tidak dapat diakses. Hubungi pentadbir.");
+  }
+  const fileName = "SLOT_" + sanitizeFilenamePart_(student.student_id) + "_" +
+    Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyyMMdd-HHmmss") + ".jpg";
+  const sourceBlob = Utilities.newBlob(image.bytes, image.mimeType, fileName);
+  const jpegBlob = image.mimeType === "image/jpeg" ? sourceBlob : sourceBlob.getAs(MimeType.JPEG).setName(fileName);
+  const file = folder.createFile(jpegBlob);
+  return { file: file, blob: jpegBlob };
+}
+
+function sendHukumanTelegram_(blob, title, record, extraLines) {
+  const lines = [
+    title,
+    "",
+    "Nama: " + safeTelegramCaptionValue_(record.nama),
+    "Kelas: " + safeTelegramCaptionValue_(record.kelas),
+    "Tarikh slot: " + safeTelegramCaptionValue_(formatSekatanDate_(record.tarikh))
+  ].concat(extraLines || []);
+  const caption = lines.join("\n");
+  try {
+    const result = blob ? sendTelegramPhoto_(blob, caption) : { ok: sendTelegramMessage_(caption) };
+    return Boolean(result && result.ok);
+  } catch (error) {
+    return false;
+  }
+}
+
+// Pelajar lapor diri di reban: selfie + GPS.
+function hukumanLaporDiri(payload) {
+  const student = requireLiLuarStudent_(payload);
+  const image = decodeLiLuarSelfie_(payload);
+  const gps = readLiLuarGps_(payload);
+  const lokasi = gps.lat.toFixed(6) + "," + gps.lng.toFixed(6);
+  let gpsInfo = "±" + gps.accuracy + " m";
+  if (HUKUMAN_REBAN_POINT) {
+    const jarak = liLuarDistanceM_(gps, HUKUMAN_REBAN_POINT);
+    if (jarak > HUKUMAN_REBAN_RADIUS_M) {
+      throw new Error("Anda berada kira-kira " + jarak + " m dari reban. Lapor diri hanya dibenarkan dalam " +
+        HUKUMAN_REBAN_RADIUS_M + " m dari reban.");
+    }
+    gpsInfo += ", " + jarak + " m dari reban";
+  }
+  const today = hukumanToday_();
+  const hm = hukumanNowHm_();
+  if (hm < HUKUMAN_LAPOR_MULA || hm >= HUKUMAN_LAPOR_TAMAT) {
+    throw new Error("Lapor diri hanya dibuka " + HUKUMAN_LAPOR_MULA + " hingga " + HUKUMAN_LAPOR_TAMAT + ".");
+  }
+  return withScriptLock_(function () {
+    const records = readHukumanRecords_();
+    const slot = records.find((r) => normalizeText_(r.student_id) === normalizeText_(student.student_id) &&
+      r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled);
+    if (!slot) throw new Error("Tiada hukuman slot untuk anda hari ini.");
+    if (slot.status !== HUKUMAN_STATUS.scheduled) throw new Error("Anda sudah lapor diri untuk slot hari ini.");
+    const found = findHukumanRow_(slot.slot_id);
+    if (!found) throw new Error("Rekod slot tidak dijumpai.");
+    const saved = saveHukumanSelfie_(image, student);
+    const timestamp = now_();
+    updateRowByHeaders_(found.sheet, found.rowNumber, {
+      status: HUKUMAN_STATUS.reported,
+      masa_lapor: timestamp,
+      selfie_lapor_id: saved.file.getId(),
+      lokasi_lapor: lokasi,
+      gps_lapor: gpsInfo,
+      updated_at: timestamp
+    });
+    appendAuditLog("HUKUMAN_SLOT_LAPOR", "", "Student", student.nama || "",
+      JSON.stringify({ slot_id: slot.slot_id, lokasi: lokasi, gps: gpsInfo }), "HUKUMAN_SLOT", slot.slot_id);
+    const telegramOk = sendHukumanTelegram_(saved.blob, "🐔 eSLOT — LAPOR DIRI DI REBAN", slot, [
+      "Masa: " + safeTelegramCaptionValue_(formatTelegramDateTime_(timestamp)),
+      "📍 Lokasi: https://maps.google.com/?q=" + lokasi + " (" + gpsInfo + ")"
+    ]);
+    return { ok: true, masa: timestamp, telegram_ok: telegramOk, slot: hukumanRecord_(findHukumanRow_(slot.slot_id).row) };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+}
+
+// Staf: dashboard pemantauan.
+function getHukumanDashboard(payload) {
+  const staff = validateHukumanStaff_(payload);
+  const today = hukumanToday_();
+  const records = readHukumanRecords_();
+  const weekend = hukumanCurrentWeekend_(today);
+  const students = getRowsAsObjects_(getSheet_(SHEETS.students)).filter((row) => isActive_(row.status));
+  const ringkasan = students.map((row) => {
+    const summary = hukumanStudentSummary_(records, row.student_id, today);
+    return {
+      student_id: hukumanText_(row.student_id),
+      nama: hukumanText_(row.nama),
+      kelas: hukumanText_(row.kelas),
+      jumlah: summary.jumlah,
+      selesai: summary.selesai,
+      tidak_hadir: summary.tidak_hadir,
+      baki: summary.baki,
+      sedang_hukuman: summary.sedang_hukuman
+    };
+  }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+  const slots = records.slice().sort((a, b) => b.tarikh.localeCompare(a.tarikh) || a.nama.localeCompare(b.nama))
+    .slice(0, 1500);
+  return {
+    generated_at: now_(),
+    today: today,
+    hujung_minggu: weekend,
+    waktu_lapor: { mula: HUKUMAN_LAPOR_MULA, tamat: HUKUMAN_LAPOR_TAMAT },
+    staf: { role: staff.role, name: staff.name, boleh_tetapkan: staff.canAssign },
+    slots: slots,
+    pelajar: ringkasan
+  };
+}
+
+// HEP/Admin: tetapkan slot (ramai pelatih x beberapa tarikh Sabtu/Ahad).
+function createHukumanSlot(payload) {
+  const staff = requireHukumanAssigner_(payload);
+  let ids = payload && payload.student_ids;
+  if (typeof ids === "string") {
+    try { ids = JSON.parse(ids); } catch (e) { ids = ids.split(","); }
+  }
+  ids = (Array.isArray(ids) ? ids : []).map((id) => String(id || "").trim()).filter(Boolean);
+  ids = ids.filter((id, index) => ids.indexOf(id) === index);
+  if (!ids.length) throw new Error("Pilih sekurang-kurangnya seorang pelatih.");
+  if (ids.length > HUKUMAN_MAX_BATCH) throw new Error("Maksimum " + HUKUMAN_MAX_BATCH + " pelatih sekali gus.");
+  let dates = payload && payload.tarikh;
+  if (typeof dates === "string") dates = dates.split(",");
+  dates = (Array.isArray(dates) ? dates : []).map(normalizeDateKey_).filter(Boolean);
+  dates = dates.filter((d, index) => dates.indexOf(d) === index).sort();
+  if (!dates.length) throw new Error("Pilih sekurang-kurangnya satu tarikh Sabtu / Ahad.");
+  if (dates.length > HUKUMAN_MAX_DATES) throw new Error("Maksimum " + HUKUMAN_MAX_DATES + " tarikh sekali gus.");
+  const today = hukumanToday_();
+  dates.forEach((d) => {
+    const day = hukumanDayOfWeek_(d);
+    if (day !== 0 && day !== 6) throw new Error("Tarikh " + formatSekatanDate_(d) + " bukan Sabtu atau Ahad.");
+    if (d < today) throw new Error("Tarikh " + formatSekatanDate_(d) + " sudah berlalu.");
+  });
+  const sebab = String(payload.sebab || "").trim().slice(0, 300);
+  if (sebab.length < 3) throw new Error("Sebab hukuman wajib diisi.");
+  const gantiUntuk = String(payload.ganti_untuk || "").trim();
+
+  const result = withScriptLock_(function () {
+    const sheet = getHukumanSheet_();
+    const records = getRowsAsObjects_(sheet).map(hukumanRecord_);
+    const studentRows = getRowsAsObjects_(getSheet_(SHEETS.students));
+    const timestamp = now_();
+    const stamp = Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyyMMddHHmmss");
+    const kumpulanId = "HSK-" + stamp;
+    const created = [];
+    const skipped = [];
+    ids.forEach((id) => {
+      const student = studentRows.find((row) => normalizeText_(row.student_id) === normalizeText_(id));
+      if (!student || !isActive_(student.status)) {
+        skipped.push({ student_id: id, sebab: "Pelatih tidak dijumpai / tidak aktif" });
+        return;
+      }
+      dates.forEach((d) => {
+        const dup = records.some((r) => normalizeText_(r.student_id) === normalizeText_(id) && r.tarikh === d &&
+          r.status !== HUKUMAN_STATUS.cancelled);
+        if (dup) {
+          skipped.push({ student_id: id, nama: hukumanText_(student.nama), tarikh: d, sebab: "Sudah ada slot pada tarikh ini" });
+          return;
+        }
+        const record = {
+          slot_id: "HS-" + stamp + "-" + sanitizeFilenamePart_(id) + "-" + d.replace(/-/g, ""),
+          kumpulan_id: kumpulanId,
+          student_id: hukumanText_(student.student_id),
+          no_matrik: hukumanText_(student.no_matrik),
+          nama: hukumanText_(student.nama),
+          kelas: hukumanText_(student.kelas),
+          tarikh: d,
+          sebab: sebab,
+          status: HUKUMAN_STATUS.scheduled,
+          dikenakan_oleh: staff.role + ": " + staff.name,
+          masa_dikenakan: timestamp,
+          ganti_untuk: gantiUntuk,
+          updated_at: timestamp
+        };
+        appendObjectRow_(sheet, HUKUMAN_HEADERS, record);
+        records.push(hukumanRecord_(record));
+        created.push(hukumanRecord_(record));
+      });
+    });
+    appendAuditLog("HUKUMAN_SLOT_TETAP", "", staff.role, staff.name,
+      JSON.stringify({ kumpulan_id: kumpulanId, pelatih: ids.length, tarikh: dates, dicipta: created.length, ganti_untuk: gantiUntuk }),
+      "HUKUMAN_SLOT", kumpulanId);
+    return { ok: true, kumpulan_id: kumpulanId, created: created, skipped: skipped };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+
+  if (result.created.length) {
+    const names = [];
+    result.created.forEach((r) => { if (names.indexOf(r.nama + " (" + r.kelas + ")") === -1) names.push(r.nama + " (" + r.kelas + ")"); });
+    try {
+      sendTelegramMessage_(["📋 eSLOT — HUKUMAN SLOT DITETAPKAN" + (gantiUntuk ? " (SLOT GANTI)" : ""), "",
+        "Tarikh: " + dates.map(formatSekatanDate_).join(", "),
+        "Oleh: " + safeTelegramCaptionValue_(staff.role + " " + staff.name), ""]
+        .concat(names.map((n, i) => (i + 1) + ". " + safeTelegramCaptionValue_(n))).join("\n"));
+    } catch (error) { /* best-effort */ }
+  }
+  return result;
+}
+
+// Staf: tindakan atas satu slot.
+// SAHKAN_HADIR (pagi), SELESAI (tengah hari), TIDAK_HADIR, BATAL (HEP/Admin sahaja).
+function updateHukumanSlot(payload) {
+  const staff = validateHukumanStaff_(payload);
+  const slotId = String(payload && payload.slot_id || "").trim();
+  const tindakan = String(payload && payload.tindakan || "").trim().toUpperCase();
+  const catatan = String(payload && payload.catatan || "").trim().slice(0, 300);
+  if (!slotId) throw new Error("slot_id diperlukan.");
+  const today = hukumanToday_();
+  return withScriptLock_(function () {
+    const found = findHukumanRow_(slotId);
+    if (!found) throw new Error("Slot tidak dijumpai.");
+    const r = found.record;
+    const timestamp = now_();
+    const by = staff.role + ": " + staff.name;
+    const updates = { updated_at: timestamp };
+    if (catatan) updates.catatan = catatan;
+    if (tindakan === "SAHKAN_HADIR") {
+      if (r.tarikh !== today) throw new Error("Kehadiran hanya boleh disahkan pada tarikh slot.");
+      if ([HUKUMAN_STATUS.scheduled, HUKUMAN_STATUS.reported, HUKUMAN_STATUS.absent].indexOf(r.status) === -1) {
+        throw new Error("Slot ini tidak boleh disahkan hadir (status " + r.status + ").");
+      }
+      updates.status = HUKUMAN_STATUS.present;
+      updates.disahkan_oleh = by;
+      updates.masa_sah = timestamp;
+    } else if (tindakan === "SELESAI") {
+      if (r.tarikh > today) throw new Error("Slot belum bermula.");
+      if ([HUKUMAN_STATUS.scheduled, HUKUMAN_STATUS.reported, HUKUMAN_STATUS.present].indexOf(r.status) === -1) {
+        throw new Error("Slot ini tidak boleh ditanda selesai (status " + r.status + ").");
+      }
+      updates.status = HUKUMAN_STATUS.done;
+      updates.diselesaikan_oleh = by;
+      updates.masa_selesai = timestamp;
+      if (!hasCellValue_(found.row.disahkan_oleh)) {
+        updates.disahkan_oleh = by;
+        updates.masa_sah = timestamp;
+      }
+    } else if (tindakan === "TIDAK_HADIR") {
+      if (r.tarikh > today) throw new Error("Slot belum bermula.");
+      if ([HUKUMAN_STATUS.scheduled, HUKUMAN_STATUS.reported, HUKUMAN_STATUS.present].indexOf(r.status) === -1) {
+        throw new Error("Slot ini tidak boleh ditanda tidak hadir (status " + r.status + ").");
+      }
+      updates.status = HUKUMAN_STATUS.absent;
+      updates.diselesaikan_oleh = by;
+      updates.masa_selesai = timestamp;
+    } else if (tindakan === "BATAL") {
+      if (!staff.canAssign) throw new Error("Hanya HEP atau Admin boleh membatalkan slot.");
+      if (r.status === HUKUMAN_STATUS.cancelled) throw new Error("Slot sudah dibatalkan.");
+      if (r.status === HUKUMAN_STATUS.done) throw new Error("Slot yang selesai tidak boleh dibatalkan.");
+      updates.status = HUKUMAN_STATUS.cancelled;
+      updates.diselesaikan_oleh = by;
+      updates.masa_selesai = timestamp;
+      updates.catatan = catatan || "Dibatalkan";
+    } else {
+      throw new Error("Tindakan tidak sah.");
+    }
+    updateRowByHeaders_(found.sheet, found.rowNumber, updates);
+    appendAuditLog("HUKUMAN_SLOT_" + tindakan, "", staff.role, staff.name,
+      JSON.stringify({ slot_id: slotId, student_id: r.student_id, tarikh: r.tarikh, catatan: catatan }), "HUKUMAN_SLOT", slotId);
+    if (tindakan === "TIDAK_HADIR") {
+      sendHukumanTelegram_(null, "❌ eSLOT — TIDAK HADIR HUKUMAN SLOT", r, ["Oleh: " + safeTelegramCaptionValue_(by)]);
+    }
+    return { ok: true, slot: hukumanRecord_(findHukumanRow_(slotId).row) };
+  }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
+}
+
+// Awam (doGet): pengumuman eSlot — senarai pelatih hukuman slot hujung minggu semasa/akan datang.
+// Hanya nama, kelas, tarikh, status. Tiada no. matrik / sebab.
+function getHukumanPengumuman() {
+  const today = hukumanToday_();
+  const weekend = hukumanCurrentWeekend_(today);
+  let records = [];
+  try { records = readHukumanRecords_(); } catch (error) { records = []; }
+  const list = records
+    .filter((r) => weekend.indexOf(r.tarikh) !== -1 && r.status !== HUKUMAN_STATUS.cancelled)
+    .sort((a, b) => a.tarikh.localeCompare(b.tarikh) || a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama))
+    .map(hukumanPublicRecord_);
+  return { today: today, hujung_minggu: weekend, waktu_lapor: { mula: HUKUMAN_LAPOR_MULA, tamat: HUKUMAN_LAPOR_TAMAT }, senarai: list };
 }
