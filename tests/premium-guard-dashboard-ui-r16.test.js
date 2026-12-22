@@ -161,10 +161,10 @@ test("Guard urgency, emergency, actions and accessibility have explicit visual s
 });
 
 test("r16 Guard visuals remain under the r21 cache while displayed version stays v2.4.0", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r32/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r32/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r32/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r33/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r33/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r33/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r15/);
-  assert.match(html, /eOuting ITU • v2\.5\.0/);
-  assert.equal(version.version, "2.5.0");
+  assert.match(html, /eOuting ITU • v2\.5\.1/);
+  assert.equal(version.version, "2.5.1");
 });

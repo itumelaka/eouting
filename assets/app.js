@@ -1,4 +1,4 @@
-const APP_VERSION = "2.5.0";
+const APP_VERSION = "2.5.1";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -503,6 +503,9 @@ const els = {
   plannedDepartureTimeInput: document.querySelector("#plannedDepartureTimeInput"),
   vehicleTypeSelect: document.querySelector("#vehicleTypeSelect"),
   vehicleDetailInput: document.querySelector("#vehicleDetailInput"),
+  specialRequestFields: document.querySelector("#specialRequestFields"),
+  specialRequestInput: document.querySelector("#specialRequestInput"),
+  vehicleEntryInput: document.querySelector("#vehicleEntryInput"),
   emergencyReasonInput: document.querySelector("#emergencyReasonInput"),
   guardianPhoneInput: document.querySelector("#guardianPhoneInput"),
   guardianRelationSelect: document.querySelector("#guardianRelationSelect"),
@@ -3035,9 +3038,12 @@ async function handleAdminTypeSubmitV200(event) {
     return;
   }
   const isEditing = Boolean(adminEditingTypeCode);
-  const confirmation = isEditing
+  const missingReturnDate = config.same_day_only !== true && config.require_return_date !== true
+    ? "\n\n⚠️ \"Tarikh balik\" dan \"Pulang hari sama\" tidak ditanda. Sistem tidak dapat mengira lewat atau menghantar peringatan pulang."
+    : "";
+  const confirmation = (isEditing
     ? `Simpan perubahan untuk ${adminEditingTypeCode}?`
-    : `Tambah jenis outing ${config.type_code}?`;
+    : `Tambah jenis outing ${config.type_code}?`) + missingReturnDate;
   if (!await confirmDialogV247(confirmation)) {
     return;
   }
@@ -5260,6 +5266,7 @@ function applyStudentOutingTypeConfigV200(config) {
   setConfigFieldStateV200(els.locationInput, config.require_location === true, config.require_location === true, { reset: typeChanged });
   setConfigFieldStateV200(els.vehicleTypeSelect, config.require_vehicle === true, config.require_vehicle === true, { reset: typeChanged });
   setConfigFieldStateV200(els.vehicleDetailInput, config.require_vehicle === true, false, { reset: typeChanged });
+  if (typeof applySpecialRequestFieldsV251 === "function") applySpecialRequestFieldsV251(config);
 
   if (typeof window !== "undefined" && window.ituLocationPin) {
     window.ituLocationPin.setVisible(isLocationPinTypeV248(config.type_code));
@@ -5272,6 +5279,72 @@ function applyStudentOutingTypeConfigV200(config) {
   setSectionVisibleV164(els.emergencyFields, guardianVisible || (els.emergencyNoteInput && !els.emergencyNoteInput.hidden));
   if (sameDayOnly) syncStudentSameDayReturnV200();
   studentPreviousOutingTypeCodeV200 = config.type_code;
+}
+
+// 23 Dis 2026: Permintaan Khas. Dibuka hanya bila GAS menyokongnya supaya teks tidak hilang senyap.
+function applySpecialRequestFieldsV251(config) {
+  if (!els.specialRequestFields) return;
+  const enabled = Boolean(config && config.special_request_enabled === true);
+  els.specialRequestFields.hidden = !enabled;
+  if (els.vehicleEntryInput) {
+    const vehicleAllowed = enabled && config.require_vehicle === true;
+    els.vehicleEntryInput.disabled = !vehicleAllowed;
+    if (!vehicleAllowed) els.vehicleEntryInput.checked = false;
+    const row = els.vehicleEntryInput.closest("label");
+    if (row) row.hidden = !vehicleAllowed;
+  }
+  if (els.specialRequestInput) {
+    els.specialRequestInput.disabled = !enabled;
+    if (!enabled) els.specialRequestInput.value = "";
+  }
+}
+
+function readSpecialRequestV251() {
+  const active = Boolean(els.specialRequestFields && !els.specialRequestFields.hidden);
+  return {
+    permintaan_khas: active && els.specialRequestInput ? els.specialRequestInput.value.trim() : "",
+    kenderaan_masuk: active && els.vehicleEntryInput && els.vehicleEntryInput.checked ? "Ya" : ""
+  };
+}
+
+function validateSpecialRequestV251() {
+  const request = readSpecialRequestV251();
+  if (request.kenderaan_masuk && !request.permintaan_khas) return "Sila nyatakan tujuan kenderaan perlu masuk kawasan ITU.";
+  if (request.kenderaan_masuk && !els.vehicleDetailInput.value.trim()) return "Sila isi No. Plat dalam Butiran Kenderaan.";
+  return "";
+}
+
+function hasSpecialRequestV251(record) {
+  return Boolean(String(record && record.permintaan_khas || "").trim());
+}
+
+function specialRequestHtmlV251(record) {
+  if (!hasSpecialRequestV251(record)) return "";
+  const vehicle = String(record.kenderaan_masuk || "").trim().toLowerCase() === "ya";
+  const state = String(record.permintaan_status || "").trim().toUpperCase();
+  const subject = vehicle ? "KENDERAAN MASUK ITU" : "PERMINTAAN KHAS";
+  const label = {
+    DIBENARKAN: `✅ ${subject}: DIBENARKAN`,
+    TIDAK_DIBENARKAN: `❌ ${subject}: TIDAK DIBENARKAN`
+  }[state] || `⏳ ${subject}: BELUM DIPUTUSKAN`;
+  const tone = { DIBENARKAN: "approved", TIDAK_DIBENARKAN: "denied" }[state] || "pending";
+  return `
+      <div class="special-request special-request-${tone}">
+        <strong>${label}</strong>
+        ${vehicle ? `<span class="special-request-plate">${escapeHtml(record.butiran_kenderaan || "Tiada no. plat")}</span>` : ""}
+        <span>${escapeHtml(record.permintaan_khas)}</span>
+      </div>`;
+}
+
+// Tarikh Sheets tiba sebagai ISO UTC (…T16:00Z = tengah malam MYT); guna tarikh Malaysia.
+function toMalaysiaDateKeyV251(value) {
+  if (!value) return "";
+  const text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = parseFlexibleDate(value);
+  if (!date) return text;
+  const parts = getKualaLumpurParts(date);
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function syncStudentSameDayReturnV200() {
@@ -6430,7 +6503,8 @@ function buildStudentRequestPayloadV220(student, requestType, selectedConfig) {
       ? els.plannedDepartureTimeInput.value
       : "",
     lokasi_lat: isLocationPinTypeV248(requestType) && getStudentLocationPinV248() ? getStudentLocationPinV248().lat : "",
-    lokasi_lng: isLocationPinTypeV248(requestType) && getStudentLocationPinV248() ? getStudentLocationPinV248().lng : ""
+    lokasi_lng: isLocationPinTypeV248(requestType) && getStudentLocationPinV248() ? getStudentLocationPinV248().lng : "",
+    ...(typeof readSpecialRequestV251 === "function" ? readSpecialRequestV251() : {})
   };
 }
 
@@ -6448,6 +6522,20 @@ els.requestForm.addEventListener("submit", async (event) => {
     : "";
   if (configValidationMessage) {
     els.studentMessage.textContent = configValidationMessage;
+    return;
+  }
+
+  const specialRequestMessage = validateSpecialRequestV251();
+  if (specialRequestMessage) {
+    els.studentMessage.textContent = specialRequestMessage;
+    showWarning(specialRequestMessage);
+    return;
+  }
+
+  const leaveDateKey = els.leaveDateInput && !els.leaveDateInput.disabled ? els.leaveDateInput.value : "";
+  if (leaveDateKey && leaveDateKey < getTodayDateInputValue()) {
+    els.studentMessage.textContent = "Tarikh keluar telah berlalu. Sila pilih hari ini atau tarikh akan datang.";
+    showWarning(els.studentMessage.textContent);
     return;
   }
 
@@ -6534,6 +6622,8 @@ if (!student) {
       location: els.locationInput.value.trim(),
       jenis_kenderaan: els.vehicleTypeSelect.value,
       butiran_kenderaan: els.vehicleDetailInput.value.trim(),
+      ...readSpecialRequestV251(),
+      permintaan_status: readSpecialRequestV251().permintaan_khas ? "MENUNGGU" : "",
       sebab_kecemasan: els.emergencyReasonInput.value.trim(),
       telefon_waris: els.guardianPhoneInput.value.trim(),
       hubungan_waris: els.guardianRelationSelect.value,
@@ -7016,6 +7106,7 @@ function studentStatusCard(record) {
         ${inTime}
         ${noteDetail}
       </div>
+      ${typeof specialRequestHtmlV251 === "function" ? specialRequestHtmlV251(record) : ""}
       <div class="record-times">
         <span>Mohon: ${escapeHtml(formatDisplayDateTime(record.masa_mohon || record.requestedAt))}</span>
         <span>Status: ${escapeHtml(statusInfo.badge)}</span>
@@ -9014,6 +9105,8 @@ async function updateStatus(id, status, button) {
   }
 
   const isApproval = status === STATUS.approved;
+  const specialValue = button && button.dataset ? button.dataset.special : undefined;
+  const specialDecision = specialValue === "1" ? true : (specialValue === "0" ? false : undefined);
   wardenActionLocks[id] = isApproval ? "approve" : "reject";
   const loadingState = setOperationalActionLoading(
     button,
@@ -9027,7 +9120,8 @@ async function updateStatus(id, status, button) {
         request_id: id,
         nama_warden: currentSession.user.name,
         pin: currentSession.user.pin || "",
-        catatan: status === STATUS.rejected ? "Ditolak oleh warden." : ""
+        catatan: status === STATUS.rejected ? "Ditolak oleh warden." : "",
+        ...(isApproval && specialDecision !== undefined ? { permintaan_dibenarkan: specialDecision } : {})
       });
       applyAuthoritativeWardenRecordPerf01(id, updatedRecord);
       showSuccess(
@@ -9046,6 +9140,7 @@ async function updateStatus(id, status, button) {
       return {
         ...record,
         status,
+        ...(isApproval && specialDecision !== undefined ? { permintaan_status: specialDecision ? "DIBENARKAN" : "TIDAK_DIBENARKAN" } : {}),
         approvedAt: status === STATUS.approved ? new Date() : record.approvedAt,
         rejectedAt: status === STATUS.rejected ? new Date() : record.rejectedAt,
         approvedBy: status === STATUS.approved ? currentSession.user.name : record.approvedBy,
@@ -9383,6 +9478,7 @@ function recordCard(record, mode) {
         <span>Keluar: ${escapeHtml(formatShortDateTimeV241(record.outAt))}</span>
         <span>Masuk: ${escapeHtml(formatShortDateTimeV241(record.returnedAt))}</span>
       </div>
+      ${typeof specialRequestHtmlV251 === "function" ? specialRequestHtmlV251(record) : ""}
       ${guardActionCue}
       ${actions}
       ${guardianContactShortcutHtml(record, mode)}
@@ -9436,6 +9532,7 @@ function guardOperationalCard(record, mode, actions) {
       </div>
       ${emergencySafety}
       ${urgencyHtml}
+      ${typeof specialRequestHtmlV251 === "function" ? specialRequestHtmlV251(record) : ""}
       <div class="guard-action-cue ${isCheckout ? "guard-action-cue-out" : "guard-action-cue-in"}">
         <span class="guard-direction-label">${directionLabel}</span>
         <strong>${actionHeading}</strong>
@@ -9636,6 +9733,17 @@ function actionButtons(record, mode) {
     `;
   }
 
+  if (mode === "warden" && typeof hasSpecialRequestV251 === "function" && hasSpecialRequestV251(record)) {
+    const vehicle = String(record.kenderaan_masuk || "").trim().toLowerCase() === "ya";
+    return `
+      <div class="record-actions special-request-actions">
+        <button class="action-button approve-button" type="button" data-approve="${record.id}" data-special="1">${vehicle ? "Luluskan + Kenderaan Masuk" : "Luluskan + Permintaan"}</button>
+        <button class="action-button approve-button approve-only-button" type="button" data-approve="${record.id}" data-special="0">Luluskan Outing Sahaja</button>
+        <button class="action-button reject-button" type="button" data-reject="${record.id}">Tolak</button>
+      </div>
+    `;
+  }
+
   if (mode === "warden") {
     return `
       <div class="record-actions">
@@ -9733,6 +9841,7 @@ function plannedTimingDetailHtmlV241(record) {
   }
   const type = record.jenis_permohonan;
   if (type !== REQUEST_TYPE.overnight && type !== REQUEST_TYPE.semester) {
+    if (record.tarikh) lines.push(`<strong>Tarikh Keluar:</strong> ${escapeHtml(formatDisplayDate(record.tarikh))}`);
     const expectedReturn = expectedReturnDisplay(record);
     if (expectedReturn && expectedReturn !== "-") {
       lines.push(`<strong>Dijangka Pulang:</strong> ${escapeHtml(expectedReturn)}`);
@@ -9996,9 +10105,12 @@ mapLiveRecord = function mapLiveRecordWithPulangBermalamFields(record) {
   const mapped = mapLiveRecordWithoutPulangBermalamFields(record);
   return {
     ...mapped,
-    tarikh: record.tarikh || mapped.tarikh || "",
+    tarikh: toMalaysiaDateKeyV251(record.tarikh || mapped.tarikh || ""),
+    permintaan_khas: record.permintaan_khas || "",
+    kenderaan_masuk: record.kenderaan_masuk || "",
+    permintaan_status: record.permintaan_status || "",
     hari: record.hari || mapped.hari || "",
-    tarikh_balik: record.tarikh_balik || mapped.tarikh_balik || "",
+    tarikh_balik: toMalaysiaDateKeyV251(record.tarikh_balik || mapped.tarikh_balik || ""),
     hari_balik: record.hari_balik || mapped.hari_balik || "",
     masa_balik_dijangka: normalizeTimeOnlyValue(record.masa_balik_dijangka || mapped.masa_balik_dijangka),
     masa_keluar_dirancang: normalizeTimeOnlyValue(record.masa_keluar_dirancang || mapped.masa_keluar_dirancang),
@@ -10040,6 +10152,16 @@ function isAfterReturnLimit(date, record) {
   if (record && record.jenis_permohonan === REQUEST_TYPE.overnight) {
     const expectedReturn = getExpectedReturnDate(record);
     return expectedReturn ? date.getTime() > expectedReturn.getTime() : false;
+  }
+
+  // Semua jenis lain: ikut tarikh balik jika ada; tiada masa = had asrama 10:00 malam.
+  if (record && record.tarikh_balik) {
+    const deadline = getExpectedReturnDate(record) || parseFlexibleDate(`${record.tarikh_balik} 22:00`);
+    if (deadline) return date.getTime() > deadline.getTime();
+  }
+  // Jenis selain outing harian tanpa tarikh balik tidak boleh dianggap lewat.
+  if (record && record.jenis_permohonan && ![REQUEST_TYPE.normal, REQUEST_TYPE.weekend, REQUEST_TYPE.emergency].includes(record.jenis_permohonan)) {
+    return false;
   }
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", {

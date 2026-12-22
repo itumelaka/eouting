@@ -75,7 +75,10 @@ const HEADERS = {
     "masa_tutup_admin",
     "ditutup_oleh",
     "lokasi_lat",
-    "lokasi_lng"
+    "lokasi_lng",
+    "permintaan_khas",
+    "kenderaan_masuk",
+    "permintaan_status"
   ],
   AUDIT_LOG: ["timestamp", "action", "request_id", "user_role", "user_name", "details", "entity_type", "entity_id"],
   OUTING_TYPES: [
@@ -195,6 +198,12 @@ const RETURN_OPERATIONAL_NOTIFICATIONS = {
   ]
 };
 
+const SPECIAL_REQUEST_STATUS = {
+  pending: "MENUNGGU",
+  approved: "DIBENARKAN",
+  denied: "TIDAK_DIBENARKAN"
+};
+
 const OUTING_TYPE_BOOLEAN_FIELDS = [
   "active",
   "same_day_only",
@@ -285,7 +294,8 @@ const PUBLIC_OUTING_TYPE_FIELDS = [
   "require_location",
   "require_vehicle",
   "require_warden_approval",
-  "require_selfie"
+  "require_selfie",
+  "special_request_enabled"
 ];
 
 const SCRIPT_CACHE = {
@@ -1115,7 +1125,8 @@ function normalizeOutingTypeRecord_(row) {
 }
 
 function toPublicOutingType_(row) {
-  return pickDefined_(row, PUBLIC_OUTING_TYPE_FIELDS);
+  // Penanda versi backend: borang hanya buka Permintaan Khas jika GAS boleh menyimpannya.
+  return Object.assign(pickDefined_(row, PUBLIC_OUTING_TYPE_FIELDS), { special_request_enabled: true });
 }
 
 function toAdminOutingType_(row) {
@@ -2408,6 +2419,10 @@ function validateConfigDrivenSubmissionV200_(payload, config, now) {
     }
   }
 
+  if (leaveDateKey && leaveDateKey < todayKey) {
+    throw new Error("Tarikh keluar telah berlalu. Sila pilih hari ini atau tarikh akan datang.");
+  }
+
   const allowedDays = String(config.allowed_days || "").split(",");
   const applicationDay = getDayNameFromDateKey_(formatDate_(now)).toUpperCase();
   if (allowedDays.indexOf(applicationDay) === -1) {
@@ -2568,6 +2583,35 @@ function validateInitialRequestStatus_(status) {
   return normalizedStatus;
 }
 
+// Permintaan khas pelajar (23 Dis 2026): teks bebas + tanda kenderaan perlu masuk kawasan ITU.
+function normalizeSpecialRequestV251_(payload) {
+  const data = payload || {};
+  const text = String(data.permintaan_khas === undefined || data.permintaan_khas === null ? "" : data.permintaan_khas).trim();
+  const vehicleEntry = data.kenderaan_masuk === true || normalizeText_(data.kenderaan_masuk) === "ya";
+  if (text.length > 300) throw new Error("Permintaan khas tidak boleh melebihi 300 aksara.");
+  if (vehicleEntry && !text) throw new Error("Nyatakan tujuan kenderaan perlu masuk kawasan ITU.");
+  if (vehicleEntry && !String(data.butiran_kenderaan || data.vehicle_detail || "").trim()) {
+    throw new Error("No. plat diperlukan jika kenderaan perlu masuk kawasan ITU.");
+  }
+  return {
+    permintaan_khas: text,
+    kenderaan_masuk: vehicleEntry ? "Ya" : "",
+    permintaan_status: text ? SPECIAL_REQUEST_STATUS.pending : ""
+  };
+}
+
+function specialRequestTelegramLines_(record) {
+  const text = String(record && record.permintaan_khas || "").trim();
+  if (!text) return [];
+  const labels = {};
+  labels[SPECIAL_REQUEST_STATUS.approved] = "✅ DIBENARKAN";
+  labels[SPECIAL_REQUEST_STATUS.denied] = "❌ TIDAK DIBENARKAN";
+  const lines = ["⭐ Permintaan Khas: " + text];
+  if (normalizeText_(record.kenderaan_masuk) === "ya") lines.push("🚗 Kenderaan perlu masuk ITU: Ya");
+  lines.push("Status Permintaan: " + (labels[record.permintaan_status] || "Menunggu keputusan Warden"));
+  return lines;
+}
+
 function submitRequest(payload) {
   const studentId = payload.student_id;
   const noMatrik = payload.no_matrik;
@@ -2643,6 +2687,7 @@ if (!studentId || !noMatrik) {
 
   assertNotSekatan_(student, requestType);
   assertNotHukumanSlot_(student, requestType, payload);
+  const specialRequest = normalizeSpecialRequestV251_(payload);
 
 const requiresWardenApproval = !submissionConfig || submissionConfig.require_warden_approval;
 const computedInitialStatus = validateInitialRequestStatus_(
@@ -2712,7 +2757,10 @@ const record = withScriptLock_(function () {
     masa_balik_dijangka: payload.masa_balik_dijangka || "",
     masa_keluar_dirancang: submissionConfig ? (payload.masa_keluar_dirancang || "") : "",
     lokasi_lat: submissionConfig ? (payload.lokasi_lat || "") : "",
-    lokasi_lng: submissionConfig ? (payload.lokasi_lng || "") : ""
+    lokasi_lng: submissionConfig ? (payload.lokasi_lng || "") : "",
+    permintaan_khas: specialRequest.permintaan_khas,
+    kenderaan_masuk: specialRequest.kenderaan_masuk,
+    permintaan_status: specialRequest.permintaan_status
   };
 
   appendObjectRow_(requestSheet, HEADERS.OUTING_REQUESTS, requestRecord);
@@ -3275,23 +3323,31 @@ function approveRequest(payload) {
       throw new Error("Hanya permohonan MENUNGGU_KELULUSAN boleh diluluskan.");
     }
     const approvedAt = now_();
-    updateRowByHeaders_(authoritative.sheet, authoritative.rowNumber, {
+    const updates = {
       status: STATUS.approved,
       warden_approve_by: warden.nama_warden,
       masa_approve: approvedAt
-    });
+    };
+    // Kelulusan outing tidak meluluskan permintaan khas secara automatik.
+    if (hasCellValue_(authoritative.record.permintaan_khas) && typeof payload.permintaan_dibenarkan === "boolean") {
+      updates.permintaan_status = payload.permintaan_dibenarkan ? SPECIAL_REQUEST_STATUS.approved : SPECIAL_REQUEST_STATUS.denied;
+    }
+    updateRowByHeaders_(authoritative.sheet, authoritative.rowNumber, updates);
     SpreadsheetApp.flush();
-    return { found: authoritative, approvedAt: approvedAt };
+    return { found: authoritative, approvedAt: approvedAt, permintaanStatus: updates.permintaan_status || authoritative.record.permintaan_status || "" };
   }, "Permohonan sedang dikemas kini. Sila cuba sebentar lagi.");
   const found = transition.found;
 
   invalidateOperationalRecordsCache_();
-  appendAuditLog("APPROVE_REQUEST", requestId, wardenStaffRole === "HEP" ? "HEP" : "Warden", warden.nama_warden, JSON.stringify({
+  const approvalAudit = {
     student_name: found.record.nama || "",
     no_matrik: found.record.no_matrik || "",
     jenis_permohonan: found.record.jenis_permohonan || ""
-  }));
+  };
+  if (transition.permintaanStatus) approvalAudit.permintaan_status = transition.permintaanStatus;
+  appendAuditLog("APPROVE_REQUEST", requestId, wardenStaffRole === "HEP" ? "HEP" : "Warden", warden.nama_warden, JSON.stringify(approvalAudit));
   const updatedRecord = Object.assign({}, found.record, {
+    permintaan_status: transition.permintaanStatus,
     status: STATUS.approved,
     warden_approve_by: warden.nama_warden,
     masa_approve: transition.approvedAt,
@@ -4724,6 +4780,9 @@ function toAdminOperationalRecord_(row, now, rolesByName) {
     lokasi: row.lokasi || "",
     jenis_kenderaan: row.jenis_kenderaan || "",
     butiran_kenderaan: row.butiran_kenderaan || "",
+    permintaan_khas: row.permintaan_khas || "",
+    kenderaan_masuk: row.kenderaan_masuk || "",
+    permintaan_status: row.permintaan_status || "",
     warden_approve_by: row.warden_approve_by || "",
     warden_approve_role: resolveWardenApprovalRole_(row, rolesByName),
     masa_approve: row.masa_approve || "",
@@ -5392,6 +5451,8 @@ function buildTelegramStatusMessage_(title, record) {
     lines.push("Butiran: " + record.butiran_kenderaan);
   }
 
+  specialRequestTelegramLines_(record).forEach((line) => lines.push(line));
+
   if (record.masa_keluar_dirancang) {
     lines.push("Masa Dirancang Keluar: " + formatTelegramTime_(record.masa_keluar_dirancang));
   }
@@ -5517,6 +5578,7 @@ function getRowsAsObjects_(sheet) {
     .map((row) => {
       const object = {};
       headers.forEach((header, index) => {
+        if (!header) return; // lajur tanpa tajuk
         object[header] = SHEET_TIME_ONLY_FIELDS.indexOf(header) !== -1
           ? normalizeSheetTimeValue_(row[index])
           : row[index];
@@ -5615,6 +5677,11 @@ function normalizeDateKey_(value) {
   }
 
   const text = String(value).trim();
+  // Date yang melalui JSON/cache menjadi UTC; tukar semula ke tarikh Malaysia.
+  if (/^\d{4}-\d{2}-\d{2}T.*Z$/.test(text)) {
+    const utcDate = new Date(text);
+    if (!isNaN(utcDate.getTime())) return formatDate_(utcDate);
+  }
   const isoDateMatch = text.match(/^(\d{4}-\d{2}-\d{2})/);
 
   if (isoDateMatch) {
@@ -5763,7 +5830,8 @@ function resolveExpectedReturnTarget_(record) {
     });
   }
   if (!returnTime) {
-    if (!legacyDaily) {
+    // Jenis custom (cth KLINIK) yang ada tarikh tetapi tiada masa ikut had asrama 10:00 malam.
+    if (row.jenis_permohonan === REQUEST_TYPE.overnight || row.jenis_permohonan === REQUEST_TYPE.semester) {
       return invalidExpectedReturnTarget_("MISSING_EXPECTED_RETURN_TIME", {
         used_date_fallback: usedDateFallback
       });
@@ -6166,6 +6234,12 @@ function isOperationalUrgencyLate_(urgency) {
 
 function determineHistoricalLateValue_(record, actualReturn) {
   const target = resolveExpectedReturnTarget_(record);
+  const requestType = record && record.jenis_permohonan;
+  if (!target.valid && target.reason_code === "MISSING_EXPECTED_RETURN_DATE" &&
+      requestType !== REQUEST_TYPE.overnight && requestType !== REQUEST_TYPE.semester) {
+    // Borang jenis ini tidak meminta tarikh balik: jangan rekod pelajar sebagai lewat.
+    return "";
+  }
   if (!target.valid) {
     // A false negative is less safe than a reviewable conservative late flag.
     return "Ya";

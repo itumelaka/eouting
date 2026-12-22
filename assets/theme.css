@@ -578,3 +578,18 @@ body #appWorkspace #pelajar .action-button:not(:disabled):not([aria-disabled="tr
 body #appWorkspace #warden .warden-urgency-action-required,body #appWorkspace #warden .warden-urgency-action-required *{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}
 body #appWorkspace #guard .action-button.in-button{background:#152e40 !important;border-color:#152e40 !important;font-weight:800;box-shadow:inset 0 -3px 0 #ceff52}
 body #appWorkspace #guard .action-button.in-button:hover{background:#1d3d55 !important}
+
+/* 23 Dis 2026 — Permintaan Khas & kenderaan masuk (borang, Warden, Guard, pelajar) */
+.special-request-fields[hidden]{display:none !important}
+#pelajar #requestForm .special-request-fields{display:grid;gap:8px;padding:14px;margin:4px 0;border:1px solid #d2dce3;border-left:5px solid #ceff52;border-radius:12px;background:#f6f9fa}
+#pelajar #requestForm .special-request-fields .special-request-check{display:flex;align-items:center;gap:10px;color:#152e40;font-weight:600}
+#pelajar #requestForm .special-request-fields .special-request-check[hidden]{display:none}
+#pelajar #requestForm .special-request-check input{width:22px;height:22px;min-height:0;flex:0 0 22px;margin:0;padding:0}
+#pelajar #requestForm .special-request-help{margin:0;font-size:.85rem;color:#4a5f6d}
+.record-card .special-request{display:grid;gap:4px;margin:12px 0;padding:12px 14px;border-radius:12px;border:2px solid #d9a520;background:#fff6dc;color:#5c4300;overflow-wrap:anywhere}
+.record-card .special-request :is(strong,span){color:inherit}
+.record-card .special-request .special-request-plate{font-size:1.15rem;font-weight:800}
+.record-card .special-request-approved{border-color:#1f6b49;background:#e5f5ec;color:#124a31}
+.record-card .special-request-denied{border-color:#a3262f;background:#fbe9ea;color:#8a1d26}
+.record-card .special-request-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.record-card .special-request-actions .approve-button:first-child{grid-column:1/-1}

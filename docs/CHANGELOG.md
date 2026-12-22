@@ -2,6 +2,19 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v2.5.1: Permintaan Khas + pembetulan tarikh/lewat (cache r32 → r33)
+
+**Status: frontend dalam `main`; `gas/Code.gs` dalam repo BELUM dideploy ke production semasa entri ini ditulis.**
+
+- **Permintaan Khas** (menggantikan WhatsApp): borang ada teks bebas (maks 300) dan kotak *Kenderaan perlu masuk kawasan ITU* (wajib tujuan + no. plat). Warden pilih *Luluskan + Kenderaan Masuk/Permintaan*, *Luluskan Outing Sahaja* atau *Tolak*. Keputusan dan no. plat dipaparkan pada kad Guard, kad pelajar dan Telegram. Kolum baharu `permintaan_khas`, `kenderaan_masuk`, `permintaan_status` (dicipta automatik semasa permohonan pertama).
+- Borang Permintaan Khas tersembunyi sehingga GAS menghantar `special_request_enabled`, supaya frontend baharu selamat dengan GAS lama.
+- Lewat palsu: jenis custom tanpa tarikh balik (cth `KHAS`, `CUTI_KRISMAS`) direkod `lewat=Ya` setiap kali; kini kosong. Jenis custom yang ada tarikh tetapi tiada masa (cth `KLINIK`) guna had 10:00 malam. Rekod lama tidak diubah.
+- "Masa keluar telah tiba" sehari awal: tarikh Sheets (ISO UTC) kini ditukar ke tarikh Malaysia.
+- "Belum Masuk" selepas 10 malam hari pertama untuk cuti berbilang hari: kini ikut tarikh balik sebenar.
+- Tarikh keluar yang telah berlalu ditolak (borang + GAS). Admin diberi amaran jika jenis outing tiada *Tarikh balik* dan bukan *Pulang hari sama*.
+- Cache rekod harian GAS tidak pernah aktif kerana lajur tanpa tajuk dalam `OUTING_REQUESTS`; lajur itu kini diabaikan.
+- Ujian: `special-request-v251.test.js`. NOT VERIFIED: permohonan sebenar, Telegram, fon sebenar.
+
 ## 2026-12-19 — Guard: butang Sahkan Masuk nampak kosong (cache r31 → r32)
 
 - Punca: `theme.css` (tema Navy + Lime) memberi butang `.in-button` di dashboard Guard latar #152E40 **dan** teks #152E40, jadi butang Sahkan Masuk kelihatan seperti bar gelap kosong.

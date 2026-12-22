@@ -4,6 +4,10 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## v2.5.1 — 23 Disember 2026
+
+**Permintaan Khas** dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard, serta pembetulan tarikh/kiraan lewat. Cache r33. Status deploy GAS dan had verification: [Changelog](docs/CHANGELOG.md).
+
 ## eSlot — 19 Disember 2026
 
 Modul hukuman slot reban sebagai PWA berasingan ([eSlot](https://itumelaka.github.io/eslotitu/)) berkongsi GAS ini (tab `HUKUMAN_SLOT`, GAS **Version 24**). Hanya HEP/Admin tetapkan slot; Warden pantau sahaja. Pelatih slot disekat outing pada hujung minggu slot dan nama mereka keluar dalam pengumuman bergerak di page depan eOuting. Butiran: [eSlot](docs/ESLOT.md).

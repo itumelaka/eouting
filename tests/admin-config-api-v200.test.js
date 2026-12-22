@@ -24,7 +24,7 @@ const PUBLIC_FIELDS = [
   "application_open_time", "application_close_time", "departure_allowed_days", "earliest_departure_time", "fixed_return_time", "same_day_only",
   "require_leave_date", "require_return_date", "require_return_time", "require_departure_time", "require_guardian_phone",
   "require_guardian_relation", "require_emergency_reason", "require_purpose", "require_location",
-  "require_vehicle", "require_warden_approval", "require_selfie"
+  "require_vehicle", "require_warden_approval", "require_selfie", "special_request_enabled"
 ];
 
 class FakeSheet {

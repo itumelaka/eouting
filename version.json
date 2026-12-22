@@ -1,5 +1,5 @@
 {
-  "version": "2.5.0",
-  "releasedAt": "2026-12-15",
-  "notes": "Tema baharu biru gelap #152E40 + hijau lime #CEFF52 untuk semua page; teks tidak lagi putih atas putih."
+  "version": "2.5.1",
+  "releasedAt": "2026-12-23",
+  "notes": "Permintaan Khas dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard; pembetulan tarikh dan kiraan lewat untuk cuti berbilang hari."
 }

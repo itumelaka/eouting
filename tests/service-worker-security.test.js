@@ -9,10 +9,10 @@ const workerSource = fs.readFileSync(path.join(root, "service-worker.js"), "utf8
 const appSource = fs.readFileSync(path.join(root, "assets", "app.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-const EXPECTED_VERSION = "2.5.0";
-const EXPECTED_ASSET_REVISION = "2.4.0-r32";
-const EXPECTED_RELEASE_DATE = "2026-12-15";
-const EXPECTED_RELEASE_NOTE = "Tema baharu biru gelap #152E40 + hijau lime #CEFF52 untuk semua page; teks tidak lagi putih atas putih.";
+const EXPECTED_VERSION = "2.5.1";
+const EXPECTED_ASSET_REVISION = "2.4.0-r33";
+const EXPECTED_RELEASE_DATE = "2026-12-23";
+const EXPECTED_RELEASE_NOTE = "Permintaan Khas dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard; pembetulan tarikh dan kiraan lewat untuk cuti berbilang hari.";
 
 function createWorker(cacheNames = []) {
   const listeners = {};

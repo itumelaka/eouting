@@ -132,7 +132,7 @@ test("public outing projections cache config-driven and legacy behavior separate
     same_day_only: false, require_leave_date: false, require_return_date: false,
     require_return_time: false, require_departure_time: false, require_guardian_phone: false, require_guardian_relation: false,
     require_emergency_reason: false, require_purpose: false, require_location: false,
-    require_vehicle: false, require_warden_approval: true, require_selfie: true
+    require_vehicle: false, require_warden_approval: true, require_selfie: true, special_request_enabled: true
   });
   context.toPublicOutingType_ = (row) => publicProjection(row.type_code, row.display_name, row.sort_order);
   context.getLegacyPublicOutingTypes_ = () => [publicProjection("LEGACY", "Legacy")];
@@ -328,7 +328,7 @@ test("semantically incomplete outing and operational cache entries fall back to 
     fixed_return_time: "", same_day_only: false, require_leave_date: false,
     require_return_date: false, require_return_time: false, require_departure_time: false, require_guardian_phone: false,
     require_guardian_relation: false, require_emergency_reason: false, require_purpose: false,
-    require_location: false, require_vehicle: false, require_warden_approval: true, require_selfie: true
+    require_location: false, require_vehicle: false, require_warden_approval: true, require_selfie: true, special_request_enabled: true
   });
   context.sortOutingTypes_ = (rows) => rows;
   assert.equal(context.getOutingTypes()[0].type_code, "GOOD");

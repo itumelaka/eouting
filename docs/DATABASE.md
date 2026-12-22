@@ -81,7 +81,7 @@ Guard login dan confirm keluar/masuk memerlukan nama + PIN yang sepadan dengan r
 ## `OUTING_REQUESTS`
 
 ```text
-request_id | tarikh | hari | jenis_permohonan | student_id | no_matrik | nama | student_email | kelas | tujuan | lokasi | jenis_kenderaan | butiran_kenderaan | sebab_kecemasan | telefon_waris | hubungan_waris | catatan_kecemasan | masa_mohon | status | warden_approve_by | masa_approve | masa_keluar | guard_keluar_by | masa_masuk | guard_masuk_by | lewat | selfie_whatsapp | catatan | tarikh_balik | hari_balik | masa_balik_dijangka | selfie_status | selfie_file_id | selfie_url | masa_selfie | selfie_telegram_message_id | sebab_batal_pelajar | masa_batal_pelajar | dibatalkan_oleh | masa_keluar_dirancang | sebab_tutup_admin | masa_tutup_admin | ditutup_oleh | lokasi_lat | lokasi_lng
+request_id | tarikh | hari | jenis_permohonan | student_id | no_matrik | nama | student_email | kelas | tujuan | lokasi | jenis_kenderaan | butiran_kenderaan | sebab_kecemasan | telefon_waris | hubungan_waris | catatan_kecemasan | masa_mohon | status | warden_approve_by | masa_approve | masa_keluar | guard_keluar_by | masa_masuk | guard_masuk_by | lewat | selfie_whatsapp | catatan | tarikh_balik | hari_balik | masa_balik_dijangka | selfie_status | selfie_file_id | selfie_url | masa_selfie | selfie_telegram_message_id | sebab_batal_pelajar | masa_batal_pelajar | dibatalkan_oleh | masa_keluar_dirancang | sebab_tutup_admin | masa_tutup_admin | ditutup_oleh | lokasi_lat | lokasi_lng | permintaan_khas | kenderaan_masuk | permintaan_status
 ```
 
 Jenis permohonan:
