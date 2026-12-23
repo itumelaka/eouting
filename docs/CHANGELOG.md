@@ -2,6 +2,12 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v2.5.5: Grab tunggu di luar gate utama; plat boleh diisi selepas keluar (cache r39 → r40; GAS Version 29)
+
+- Pembetulan peraturan v2.5.4: Grab / e-hailing **tidak masuk kawasan ITU**. Pilihan *Kenderaan perlu masuk* disembunyikan untuk Grab, GAS sentiasa mengosongkan `kenderaan_masuk` untuk Grab, dan Grab tidak muncul dalam *Kenderaan Dibenarkan Masuk Hari Ini*.
+- **Isi/Tukar Plat Grab** tersedia untuk semua permohonan Grab yang berstatus `DILULUSKAN_WARDEN` atau `KELUAR`, tanpa kelulusan kenderaan. Tamat apabila pelajar disahkan pulang.
+- Guard: plat Grab (atau "GRAB – plat belum diisi") dipaparkan pada kad pelajar, dengan nota "Tunggu di luar gate utama ITU". Sahkan Keluar tidak disekat.
+
 ## 2026-12-23 — v2.5.4: Grab / e-hailing — plat menyusul; sebab penolakan (cache r38 → r39; GAS Version 28)
 
 - Borang: *Kenderaan perlu masuk kawasan ITU* dengan jenis **Grab / e-hailing** tidak lagi mewajibkan no. plat (borang + GAS). Jenis lain kekal wajib.

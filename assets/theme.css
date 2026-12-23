@@ -614,13 +614,14 @@ body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#
 #guard .guard-vehicle-left .guard-vehicle-state{color:#4d6170}
 #guard .guard-vehicles .guard-vehicles-empty{grid-column:1/-1;font-weight:600}
 /* 23 Dis 2026: Grab - plat menyusul */
-#guard .guard-vehicle-waiting{border-color:#d9a520;border-left-color:#d9a520;background:#fff9e8}
-#guard .guard-vehicle-waiting .guard-vehicle-plate{font-size:1.2rem;text-transform:none;letter-spacing:0}
-#guard .guard-vehicle-waiting .guard-vehicle-state{color:#7a5600}
-#guard .guard-vehicle-ride{font-size:.85rem;font-weight:700;color:#4d6170}
 #pelajar .ride-plate{display:grid;gap:10px;margin:12px 0;padding:14px;border:2px solid #ceff52;border-radius:12px;background:#f9ffe9;color:#152e40}
 #pelajar .ride-plate p{margin:0;color:#152e40}
 #pelajar .rejected-notice{border:2px solid #a3262f;border-left-width:7px;background:#fdf1f1;color:#152e40}
 #pelajar .rejected-notice h3{color:#8a1d26 !important;-webkit-text-fill-color:#8a1d26}
 #pelajar .rejected-notice p{margin:8px 0 0;color:#152e40}
 #pelajar .rejected-notice .rejected-reason{font-size:1.05rem;white-space:pre-line;overflow-wrap:anywhere}
+#pelajar .ride-plate-missing{border-color:#d9a520;background:#fff9e8}
+#pelajar .special-request-check[hidden]{display:none !important}
+#guard .ride-plate-info{display:grid;gap:4px;margin:12px 0;padding:12px 14px;border:1px solid #b9c9d3;border-left:6px solid #152e40;border-radius:12px;background:#f7fafc;color:#152e40}
+#guard .ride-plate-info strong{font-size:1.15rem;overflow-wrap:anywhere;color:#152e40}
+#guard .ride-plate-info-missing{border-color:#d9a520;background:#fff9e8}

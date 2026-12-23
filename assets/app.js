@@ -1,4 +1,4 @@
-const APP_VERSION = "2.5.4";
+const APP_VERSION = "2.5.5";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -5303,7 +5303,7 @@ function applySpecialRequestFieldsV251(config) {
   if (typeof syncRideHailingFormV254 === "function") syncRideHailingFormV254();
 }
 
-// 23 Dis 2026: Grab/e-hailing. Plat diisi selepas diluluskan, bila pemandu terima tempahan.
+// 23 Dis 2026: Grab/e-hailing tunggu di luar gate utama. Plat diisi selepas diluluskan, termasuk selepas keluar.
 function isRideHailingV254(vehicleType) {
   return String(vehicleType || "").trim().toLowerCase() === "grab / e-hailing";
 }
@@ -5314,14 +5314,17 @@ function isVehiclePlateV254(value) {
 
 function syncRideHailingFormV254() {
   const select = els.vehicleTypeSelect;
-  const text = typeof document !== "undefined" && document.querySelector ? document.querySelector("#vehicleEntryText") : null;
-  if (!select || !text) return;
+  if (!select) return;
   const ride = isRideHailingV254(select.value);
-  text.textContent = ride
-    ? "Grab perlu masuk kawasan ITU (no. plat diisi selepas diluluskan)"
-    : "Kenderaan perlu masuk kawasan ITU (isi No. Plat di atas)";
+  if (els.vehicleEntryInput) {
+    if (ride) els.vehicleEntryInput.checked = false;
+    const row = els.vehicleEntryInput.closest("label");
+    if (row) row.hidden = ride || els.vehicleEntryInput.disabled;
+  }
   if (els.vehicleDetailInput) {
-    els.vehicleDetailInput.placeholder = ride ? "Grab: biarkan kosong jika belum tahu no. plat" : "Contoh: JXG 1393, Proton S70 biru";
+    els.vehicleDetailInput.placeholder = ride
+      ? "Grab tunggu di luar gate utama ITU. Kosongkan jika belum tahu no. plat; isi kemudian."
+      : "Contoh: JXG 1393, Proton S70 biru";
   }
   if (select.dataset && select.dataset.rideReady !== "1") {
     select.dataset.rideReady = "1";
@@ -5336,22 +5339,26 @@ function vehiclePlateTextV254(record) {
 }
 
 function canFillRidePlateV254(record) {
-  return Boolean(record) && record.status === STATUS.approved
-    && isRideHailingV254(record.jenis_kenderaan)
-    && String(record.kenderaan_masuk || "").trim().toLowerCase() === "ya"
-    && String(record.permintaan_status || "").trim().toUpperCase() === "DIBENARKAN";
+  return Boolean(record) && (record.status === STATUS.approved || record.status === STATUS.out)
+    && isRideHailingV254(record.jenis_kenderaan);
 }
 
 function ridePlateActionHtmlV254(record) {
   if (!canFillRidePlateV254(record)) return "";
   const filled = isVehiclePlateV254(record.butiran_kenderaan);
   return `
-      <div class="ride-plate">
+      <div class="ride-plate${filled ? "" : " ride-plate-missing"}">
         <p>${filled
-          ? "Guard sudah nampak no. plat ini. Tukar jika pemandu atau kereta bertukar."
-          : "Grab dibenarkan masuk. Isi no. plat sebaik pemandu terima tempahan, supaya Guard boleh benarkan kereta masuk."}</p>
+          ? `🚕 No. plat Grab: <strong>${escapeHtml(record.butiran_kenderaan)}</strong>. Tukar jika pemandu atau kereta bertukar.`
+          : "🚕 <strong>No. plat Grab belum diisi.</strong> Isi sebaik pemandu terima tempahan. Masih boleh diisi walaupun anda sudah disahkan keluar. Grab tunggu di luar gate utama ITU."}</p>
         <button class="primary-action" type="button" data-ride-plate="${escapeHtml(getRecordId(record))}">${filled ? "Tukar Plat Grab" : "Isi Plat Grab"}</button>
       </div>`;
+}
+
+// Paparan staf: Grab tidak masuk ITU, jadi ini maklumat keselamatan sahaja.
+function ridePlateInfoHtmlV255(record) {
+  if (!canFillRidePlateV254(record)) return "";
+  return `<div class="ride-plate-info${isVehiclePlateV254(record.butiran_kenderaan) ? "" : " ride-plate-info-missing"}"><strong>🚕 ${escapeHtml(vehiclePlateTextV254(record))}</strong><span>Tunggu di luar gate utama ITU</span></div>`;
 }
 
 let ridePlateSubmittingV254 = false;
@@ -5361,7 +5368,7 @@ async function submitRidePlateV254(requestId) {
   const record = findRecordById(requestId);
   if (!canFillRidePlateV254(record)) return;
   const current = isVehiclePlateV254(record.butiran_kenderaan) ? record.butiran_kenderaan : "";
-  const input = await promptDialogV247("PLAT GRAB\nSalin no. plat dan model daripada app Grab.\nContoh: VBK 1234, Perodua Bezza putih", current, { okText: "Hantar kepada Guard", icon: "🚕" });
+  const input = await promptDialogV247("PLAT GRAB\nSalin no. plat dan model daripada app Grab.\nContoh: VBK 1234, Perodua Bezza putih", current, { okText: "Simpan Plat", icon: "🚕" });
   if (input === null || ridePlateSubmittingV254) return;
   const plate = String(input).replace(/\s+/g, " ").trim();
   if (!isVehiclePlateV254(plate) || plate.length > 80) {
@@ -5382,7 +5389,7 @@ async function submitRidePlateV254(requestId) {
       });
     }
     updateLocalRecord(requestId, (item) => ({ ...item, butiran_kenderaan: plate }));
-    showSuccess("No. plat telah dihantar. Guard akan nampak sebentar lagi.", "Plat Grab");
+    showSuccess("No. plat Grab telah disimpan.", "Plat Grab");
   } catch (error) {
     showError(error.message || "No. plat gagal dihantar. Sila cuba lagi.", "Plat Grab");
   } finally {
@@ -5402,8 +5409,7 @@ function readSpecialRequestV251() {
 function validateSpecialRequestV251() {
   const request = readSpecialRequestV251();
   if (request.kenderaan_masuk && !request.permintaan_khas) return "Sila nyatakan tujuan kenderaan perlu masuk kawasan ITU.";
-  const ride = Boolean(els.vehicleTypeSelect && String(els.vehicleTypeSelect.value || "").trim().toLowerCase() === "grab / e-hailing");
-  if (request.kenderaan_masuk && !ride && !els.vehicleDetailInput.value.trim()) return "Sila isi No. Plat dalam Butiran Kenderaan.";
+  if (request.kenderaan_masuk && !els.vehicleDetailInput.value.trim()) return "Sila isi No. Plat dalam Butiran Kenderaan.";
   return "";
 }
 
@@ -9126,16 +9132,13 @@ function guardVehicleRecordsV253(records, now) {
 function guardVehicleRowHtmlV253(record) {
   const hasLeft = record.status === STATUS.out;
   const planned = normalizeTimeOnlyValue(record.masa_keluar_dirancang);
-  const ride = isRideHailingV254(record.jenis_kenderaan);
-  const waiting = ride && !hasLeft && !isVehiclePlateV254(record.butiran_kenderaan);
   return `
-    <article class="guard-vehicle${hasLeft ? " guard-vehicle-left" : ""}${waiting ? " guard-vehicle-waiting" : ""}">
-      ${ride ? `<span class="guard-vehicle-ride">🚕 Grab / e-hailing</span>` : ""}
-      <strong class="guard-vehicle-plate">${escapeHtml(vehiclePlateTextV254(record))}</strong>
+    <article class="guard-vehicle${hasLeft ? " guard-vehicle-left" : ""}">
+      <strong class="guard-vehicle-plate">${escapeHtml(record.butiran_kenderaan || "Tiada no. plat")}</strong>
       <span class="guard-vehicle-student">${escapeHtml(record.studentName || record.nama || "-")} (${escapeHtml(record.className || record.kelas || "-")})</span>
       <span>${escapeHtml(formatDisplayDate(record.tarikh))}${planned ? ` · Dirancang keluar ${escapeHtml(formatExpectedReturnTime(planned))}` : ""}</span>
       <span>${escapeHtml(record.permintaan_khas || "")}</span>
-      <span class="guard-vehicle-state">${hasLeft ? "Pelajar telah keluar" : waiting ? "⏳ Minta pelajar tunjuk plat dalam app Grab" : "✅ Dibenarkan masuk"}</span>
+      <span class="guard-vehicle-state">${hasLeft ? "Pelajar telah keluar" : "✅ Dibenarkan masuk"}</span>
     </article>`;
 }
 
@@ -9777,6 +9780,7 @@ function guardOperationalCard(record, mode, actions) {
       ${emergencySafety}
       ${urgencyHtml}
       ${typeof specialRequestHtmlV251 === "function" ? specialRequestHtmlV251(record) : ""}
+      ${typeof ridePlateInfoHtmlV255 === "function" ? ridePlateInfoHtmlV255(record) : ""}
       <div class="guard-action-cue ${isCheckout ? "guard-action-cue-out" : "guard-action-cue-in"}">
         <span class="guard-direction-label">${directionLabel}</span>
         <strong>${actionHeading}</strong>
@@ -10367,7 +10371,7 @@ mapLiveRecord = function mapLiveRecordWithPulangBermalamFields(record) {
     ...mapped,
     tarikh: toMalaysiaDateKeyV251(record.tarikh || mapped.tarikh || ""),
     permintaan_khas: record.permintaan_khas || "",
-    kenderaan_masuk: record.kenderaan_masuk || "",
+    kenderaan_masuk: isRideHailingV254(record.jenis_kenderaan) ? "" : record.kenderaan_masuk || "",
     permintaan_status: record.permintaan_status || "",
     hari: record.hari || mapped.hari || "",
     tarikh_balik: toMalaysiaDateKeyV251(record.tarikh_balik || mapped.tarikh_balik || ""),

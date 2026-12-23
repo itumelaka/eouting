@@ -4,9 +4,13 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## v2.5.5 — 23 Disember 2026
+
+Grab tunggu di luar gate utama ITU. Pelajar boleh isi no. plat selepas diluluskan, **termasuk selepas Guard sahkan keluar**. GAS **Version 29**, cache r40. Butiran: [Changelog](docs/CHANGELOG.md).
+
 ## v2.5.4 — 23 Disember 2026
 
-**Grab / e-hailing**: Warden luluskan dahulu, pelajar isi no. plat selepas pemandu terima tempahan, Guard nampak dalam senarai kenderaan. GAS **Version 28**, cache r39. Butiran: [Changelog](docs/CHANGELOG.md).
+Sebab wajib diisi semasa Warden/HEP menolak dan dipaparkan kepada pelajar; versi pertama modul plat Grab. GAS **Version 28**, cache r39. Butiran: [Changelog](docs/CHANGELOG.md).
 
 ## v2.5.3 — 23 Disember 2026
 

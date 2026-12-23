@@ -2628,13 +2628,12 @@ function updateRideHailingPlate(payload) {
         || normalizeText_(record.no_matrik) !== normalizeText_(student.no_matrik)) {
       throw new Error("Anda tidak dibenarkan mengubah permohonan pelajar lain.");
     }
-    if (String(record.status || "").trim().toUpperCase() !== STATUS.approved) {
-      throw new Error("No. plat hanya boleh diisi selepas diluluskan dan sebelum anda disahkan keluar.");
+    const status = String(record.status || "").trim().toUpperCase();
+    if (status !== STATUS.approved && status !== STATUS.out) {
+      throw new Error("No. plat Grab hanya boleh diisi selepas diluluskan dan sebelum anda disahkan pulang.");
     }
-    if (!isRideHailingVehicle_(record.jenis_kenderaan)
-        || normalizeText_(record.kenderaan_masuk) !== "ya"
-        || record.permintaan_status !== SPECIAL_REQUEST_STATUS.approved) {
-      throw new Error("Permohonan ini tiada kelulusan Grab masuk kawasan ITU.");
+    if (!isRideHailingVehicle_(record.jenis_kenderaan)) {
+      throw new Error("Permohonan ini bukan menggunakan Grab / e-hailing.");
     }
     const previous = String(record.butiran_kenderaan || "").trim();
     if (previous !== plate) {
@@ -2656,7 +2655,7 @@ function updateRideHailingPlate(payload) {
         "Nama: " + (student.nama || "-"),
         "Kelas: " + (student.kelas || "-"),
         "No. Plat: " + plate,
-        "Kenderaan masuk ITU: ✅ DIBENARKAN"
+        "Tunggu di luar gate utama ITU"
       ].join("\n"));
     } catch (telegramError) {
       console.warn("UPDATE_RIDE_HAILING_PLATE Telegram notification failed.");
@@ -2669,11 +2668,12 @@ function updateRideHailingPlate(payload) {
 function normalizeSpecialRequestV251_(payload) {
   const data = payload || {};
   const text = String(data.permintaan_khas === undefined || data.permintaan_khas === null ? "" : data.permintaan_khas).trim();
-  const vehicleEntry = data.kenderaan_masuk === true || normalizeText_(data.kenderaan_masuk) === "ya";
+  // Grab/e-hailing tunggu di luar gate utama; tidak pernah memohon masuk kawasan ITU.
+  const vehicleEntry = !isRideHailingVehicle_(data.jenis_kenderaan || data.vehicle_type)
+    && (data.kenderaan_masuk === true || normalizeText_(data.kenderaan_masuk) === "ya");
   if (text.length > 300) throw new Error("Permintaan khas tidak boleh melebihi 300 aksara.");
   if (vehicleEntry && !text) throw new Error("Nyatakan tujuan kenderaan perlu masuk kawasan ITU.");
-  if (vehicleEntry && !isRideHailingVehicle_(data.jenis_kenderaan || data.vehicle_type)
-      && !String(data.butiran_kenderaan || data.vehicle_detail || "").trim()) {
+  if (vehicleEntry && !String(data.butiran_kenderaan || data.vehicle_detail || "").trim()) {
     throw new Error("No. plat diperlukan jika kenderaan perlu masuk kawasan ITU.");
   }
   return {
