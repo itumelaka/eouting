@@ -7670,7 +7670,10 @@ function renderStudent() {
   const studentRecords = outingRecords.filter(isRecordForCurrentStudent);
   debugStudentRecords(studentRecords);
   const currentRecord = selectStudentCurrentRecord(studentRecords);
-  els.studentCurrentStatus.innerHTML = renderStudentCurrentStatus(currentRecord);
+  const rejectedRecord = !currentRecord && typeof latestRejectedRecordV254 === "function" ? latestRejectedRecordV254(studentRecords) : null;
+  els.studentCurrentStatus.innerHTML = rejectedRecord
+    ? rejectedNoticeHtmlV254(rejectedRecord)
+    : renderStudentCurrentStatus(currentRecord);
   updateStudentRequestSectionVisibility(currentRecord);
   renderStudentAnnualHistory();
   bindStudentCancellationControls();
@@ -7696,6 +7699,27 @@ function selectStudentCurrentRecord(studentRecords) {
     if (match) return match;
   }
   return records.find(isReturnSelfieEligible) || null;
+}
+
+// Penolakan dipaparkan selagi ia permohonan terbaharu pelajar; borang kekal terbuka untuk mohon semula.
+function latestRejectedRecordV254(studentRecords) {
+  const time = (record) => {
+    const date = parseFlexibleDate(record.masa_mohon || record.requestedAt);
+    return date ? date.getTime() : 0;
+  };
+  const latest = (Array.isArray(studentRecords) ? studentRecords : []).slice().sort((a, b) => time(b) - time(a))[0];
+  return latest && (latest.rawStatus || reverseDisplayStatus(latest.status)) === "DITOLAK_WARDEN" ? latest : null;
+}
+
+function rejectedNoticeHtmlV254(record) {
+  return `
+    <article class="record-card rejected-notice" role="status">
+      <h3>❌ Permohonan Ditolak</h3>
+      <div class="record-meta">${escapeHtml(getRecordId(record))} | ${escapeHtml(requestTypeLabel(record.jenis_permohonan))}</div>
+      <p class="rejected-reason"><strong>Sebab:</strong> ${escapeHtml(record.catatan || "Sila rujuk Warden bertugas.")}</p>
+      <p>${escapeHtml(record.warden_approve_by || record.rejectedBy || "Warden/HEP")} · ${escapeHtml(formatDisplayDateTime(record.masa_approve || record.rejectedAt))}</p>
+      <p>Baiki maklumat berkaitan, kemudian hantar permohonan baharu di bawah.</p>
+    </article>`;
 }
 
 function renderStudentCurrentStatus(currentRecord) {
@@ -9262,6 +9286,21 @@ function wardenDecisionMessageV252(id, isApproval, specialDecision) {
   return lines.join("\n");
 }
 
+// Sebab wajib. Batal = null (tidak menolak); teks terlalu pendek diminta semula tanpa hilang.
+async function askRejectionReasonV254(id) {
+  const record = outingRecords.find((item) => getRecordId(item) === id) || {};
+  const student = `Pelajar: ${record.studentName || record.nama || "-"} (${record.className || record.kelas || "-"})`;
+  let value = "";
+  let hint = "Tulis sebab penolakan. Pelajar akan nampak sebab ini.";
+  for (;;) {
+    const input = await promptDialogV247(`TOLAK PERMOHONAN\n${student}\n\n${hint}`, value, { okText: "Tolak Permohonan", tone: "red" });
+    if (input === null) return null;
+    value = String(input).trim();
+    if (value.length >= 5) return value.slice(0, 300);
+    hint = "⚠️ Sebab wajib diisi, sekurang-kurangnya 5 aksara.";
+  }
+}
+
 function setGuardProgressV252(text) {
   const loader = typeof window !== "undefined" ? window.ituLoading : null;
   if (!loader) return;
@@ -9291,7 +9330,12 @@ async function updateStatus(id, status, button) {
   const isApproval = status === STATUS.approved;
   const specialValue = button && button.dataset ? button.dataset.special : undefined;
   const specialDecision = specialValue === "1" ? true : (specialValue === "0" ? false : undefined);
-  if (typeof confirmDialogV247 === "function") {
+  let rejectionReason = "Ditolak oleh warden.";
+  if (!isApproval && typeof askRejectionReasonV254 === "function") {
+    rejectionReason = await askRejectionReasonV254(id);
+    if (rejectionReason === null || wardenActionLocks[id]) return;
+    button = liveActionButtonV252(button);
+  } else if (typeof confirmDialogV247 === "function") {
     if (!await confirmDialogV247(wardenDecisionMessageV252(id, isApproval, specialDecision))) return;
     if (wardenActionLocks[id]) return;
     button = liveActionButtonV252(button);
@@ -9309,7 +9353,7 @@ async function updateStatus(id, status, button) {
         request_id: id,
         nama_warden: currentSession.user.name,
         pin: currentSession.user.pin || "",
-        catatan: status === STATUS.rejected ? "Ditolak oleh warden." : "",
+        catatan: status === STATUS.rejected ? rejectionReason : "",
         ...(isApproval && specialDecision !== undefined ? { permintaan_dibenarkan: specialDecision } : {})
       });
       applyAuthoritativeWardenRecordPerf01(id, updatedRecord);
@@ -9332,6 +9376,7 @@ async function updateStatus(id, status, button) {
         ...(isApproval && specialDecision !== undefined ? { permintaan_status: specialDecision ? "DIBENARKAN" : "TIDAK_DIBENARKAN" } : {}),
         approvedAt: status === STATUS.approved ? new Date() : record.approvedAt,
         rejectedAt: status === STATUS.rejected ? new Date() : record.rejectedAt,
+        ...(status === STATUS.rejected ? { catatan: rejectionReason } : {}),
         approvedBy: status === STATUS.approved ? currentSession.user.name : record.approvedBy,
         warden_approve_role: status === STATUS.approved ? normalizeWardenStaffRole(currentSession.user.staffRole) : record.warden_approve_role,
         rejectedBy: status === STATUS.rejected ? currentSession.user.name : record.rejectedBy

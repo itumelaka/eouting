@@ -3461,7 +3461,7 @@ function rejectRequest(payload) {
       throw new Error("Hanya permohonan MENUNGGU_KELULUSAN boleh ditolak.");
     }
     const rejectedAt = now_();
-    const rejectionNote = payload.catatan || authoritative.record.catatan || "";
+    const rejectionNote = String(payload.catatan || authoritative.record.catatan || "").trim().slice(0, 300);
     updateRowByHeaders_(authoritative.sheet, authoritative.rowNumber, {
       status: STATUS.rejected,
       warden_approve_by: warden.nama_warden,
@@ -5602,6 +5602,10 @@ function buildTelegramStatusMessage_(title, record) {
 
   if (record.warden_approve_by) {
     lines.push(wardenApprovalActorLabel_(record) + ": " + record.warden_approve_by);
+  }
+
+  if (record.status === STATUS.rejected && record.catatan) {
+    lines.push("❌ Sebab Ditolak: " + record.catatan);
   }
 
   if (record.guard_keluar_by) {

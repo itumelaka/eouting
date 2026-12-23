@@ -620,3 +620,7 @@ body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#
 #guard .guard-vehicle-ride{font-size:.85rem;font-weight:700;color:#4d6170}
 #pelajar .ride-plate{display:grid;gap:10px;margin:12px 0;padding:14px;border:2px solid #ceff52;border-radius:12px;background:#f9ffe9;color:#152e40}
 #pelajar .ride-plate p{margin:0;color:#152e40}
+#pelajar .rejected-notice{border:2px solid #a3262f;border-left-width:7px;background:#fdf1f1;color:#152e40}
+#pelajar .rejected-notice h3{color:#8a1d26 !important;-webkit-text-fill-color:#8a1d26}
+#pelajar .rejected-notice p{margin:8px 0 0;color:#152e40}
+#pelajar .rejected-notice .rejected-reason{font-size:1.05rem;white-space:pre-line;overflow-wrap:anywhere}

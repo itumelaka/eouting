@@ -66,7 +66,7 @@ test("approve, reject and existing rejection note behavior remain unchanged", ()
   assert.match(render, /data-reject[\s\S]*updateStatus\(button\.dataset\.reject, STATUS\.rejected, button\)/);
   assert.match(actions, /data-approve[\s\S]*Luluskan[\s\S]*data-reject[\s\S]*Tolak/);
   assert.match(update, /status === STATUS\.approved \? "approveRequest" : "rejectRequest"/);
-  assert.match(update, /catatan: status === STATUS\.rejected \? "Ditolak oleh warden\." : ""/);
+  assert.match(update, /catatan: status === STATUS\.rejected \? rejectionReason : ""/);
 });
 
 test("Kecemasan priority remains visibly textual without implying auto-approval", () => {

@@ -12,7 +12,7 @@ const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), 
 const EXPECTED_VERSION = "2.5.4";
 const EXPECTED_ASSET_REVISION = "2.4.0-r39";
 const EXPECTED_RELEASE_DATE = "2026-12-23";
-const EXPECTED_RELEASE_NOTE = "Grab/e-hailing: Warden luluskan dahulu, pelajar isi no. plat kemudian dan Guard nampak terus.";
+const EXPECTED_RELEASE_NOTE = "Grab/e-hailing: plat diisi selepas diluluskan. Sebab wajib semasa menolak, dan pelajar nampak sebab itu.";
 
 function createWorker(cacheNames = []) {
   const listeners = {};

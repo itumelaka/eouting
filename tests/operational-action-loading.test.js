@@ -181,8 +181,10 @@ test("Warden approve applies the authoritative record and unlocks before reconci
 test("Warden reject enters loading once and restores both controls after failure", async () => {
   const fixture = createWardenFixture();
   const [approve, reject] = fixture.buttons;
+  fixture.context.promptDialogV247 = async () => "Tarikh salah";
   const action = fixture.context.updateStatus("REQ-2", fixture.context.STATUS.rejected, reject);
   fixture.context.updateStatus("REQ-2", fixture.context.STATUS.rejected, reject);
+  await flushPromises();
 
   assert.equal(fixture.apiCalls.length, 1);
   assert.equal(fixture.apiCalls[0].action, "rejectRequest");

@@ -2,12 +2,14 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
-## 2026-12-23 — v2.5.4: Grab / e-hailing — plat menyusul (cache r38 → r39; GAS Version 28)
+## 2026-12-23 — v2.5.4: Grab / e-hailing — plat menyusul; sebab penolakan (cache r38 → r39; GAS Version 28)
 
 - Borang: *Kenderaan perlu masuk kawasan ITU* dengan jenis **Grab / e-hailing** tidak lagi mewajibkan no. plat (borang + GAS). Jenis lain kekal wajib.
 - Selepas Warden/HEP benarkan kenderaan, pelajar mendapat butang **Isi Plat Grab** / **Tukar Plat Grab** pada Status Semasa sehingga disahkan keluar.
 - Action GAS baharu `updateRideHailingPlate`: pelajar pemilik sahaja; perlu `DILULUSKAN_WARDEN` + Grab + `kenderaan_masuk=Ya` + `permintaan_status=DIBENARKAN`. Audit `UPDATE_RIDE_HAILING_PLATE` (sebelum/selepas) dan Telegram.
 - Guard: "GRAB – plat belum diisi" (kuning) sehingga plat dihantar, kemudian plat dipaparkan seperti kenderaan lain. Sahkan Keluar tidak disekat jika plat kosong.
+- Warden/HEP: *Tolak* membuka popup sebab yang wajib diisi (5–300 aksara); *Batal* tidak menolak. Disimpan dalam `catatan`, audit dan Telegram ("Sebab Ditolak").
+- Pelajar: penolakan terbaharu kini dipaparkan sebagai kad *Permohonan Ditolak* dengan sebab. Sebelum ini hanya "Tiada permohonan aktif".
 - Tiada kolum baharu; plat disimpan dalam `butiran_kenderaan`.
 - Ujian: `ride-hailing-plate-v254.test.js`. NOT VERIFIED: Grab sebenar, fon sebenar.
 

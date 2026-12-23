@@ -78,3 +78,37 @@ test("Pelajar: butang hanya selepas Grab dibenarkan dan sebelum keluar", () => {
   assert.match(c.ridePlateActionHtmlV254({ ...row, status: "A", butiran_kenderaan: "VBK 1" }), /Tukar Plat Grab/);
   for (const x of [{ status: "O" }, { status: "M" }, { status: "A", permintaan_status: "TIDAK_DIBENARKAN" }, { status: "A", kenderaan_masuk: "" }, { status: "A", jenis_kenderaan: "Kereta sendiri" }]) assert.equal(c.ridePlateActionHtmlV254({ ...row, ...x }), "");
 });
+test("Tolak meminta sebab: Batal tidak menolak, kosong diminta semula", async () => {
+  for (const [answers, expected, asked] of [[[null], null, 1], [["", "abc", "Tarikh salah"], "Tarikh salah", 3]]) {
+    const prompts = []; const calls = [];
+    const c = vm.createContext({
+      currentSession: { role: "warden", user: { name: "W" } }, STATUS: { approved: "A", rejected: "T" }, isLiveMode: true, wardenActionLocks: {},
+      outingRecords: [{ id: "R1", nama: "ALI", kelas: "A2" }], getRecordId: (r) => r.id, liveActionButtonV252: (b) => b,
+      confirmDialogV247: async () => { throw new Error("tidak patut dipanggil"); },
+      promptDialogV247: async (m) => { prompts.push(m); return answers[prompts.length - 1]; },
+      setOperationalActionLoading() {}, clearOperationalActionLoading() {}, applyAuthoritativeWardenRecordPerf01() {}, reconcileWardenRecordsAfterActionPerf01() {},
+      approvalStatusLabel() {}, showSuccess() {}, showError() {}, showModeNotice() {}, apiPost: async (...a) => { calls.push(a); return {}; }
+    });
+    vm.runInContext(["askRejectionReasonV254", "updateStatus"].map((n) => fn(app, n)).join("\n"), c);
+    await c.updateStatus("R1", "T", { dataset: { reject: "R1" } });
+    assert.equal(prompts.length, asked);
+    assert.match(prompts[0], /ALI/);
+    assert.equal(calls.length, expected ? 1 : 0);
+    if (expected) { assert.equal(calls[0][0], "rejectRequest"); assert.equal(calls[0][1].catatan, expected); }
+  }
+});
+test("Telegram penolakan memaparkan sebab", () => {
+  const { c } = backend({});
+  const text = c.buildTelegramStatusMessage_("X", { status: "DITOLAK_WARDEN", catatan: "Tarikh salah", jenis_permohonan: "OUTING_BIASA" });
+  assert.match(text, /Sebab Ditolak: Tarikh salah/);
+  assert.doesNotMatch(c.buildTelegramStatusMessage_("X", { status: "SELESAI", catatan: "nota", jenis_permohonan: "OUTING_BIASA" }), /Sebab Ditolak/);
+});
+test("Pelajar nampak penolakan hanya jika ia permohonan terbaharu", () => {
+  const c = vm.createContext({ parseFlexibleDate: (v) => new Date(v), reverseDisplayStatus: (s) => s, getRecordId: (r) => r.id, requestTypeLabel: (t) => t, formatDisplayDateTime: String });
+  vm.runInContext(["escapeHtml", "latestRejectedRecordV254", "rejectedNoticeHtmlV254"].map((n) => fn(app, n)).join("\n"), c);
+  const rejected = { id: "R1", rawStatus: "DITOLAK_WARDEN", masa_mohon: "2026-12-23T08:00:00Z", catatan: "<b>x</b>" };
+  assert.equal(c.latestRejectedRecordV254([rejected]).id, "R1");
+  assert.equal(c.latestRejectedRecordV254([rejected, { id: "R2", rawStatus: "DIBATALKAN_PELAJAR", masa_mohon: "2026-12-23T09:00:00Z" }]), null);
+  assert.equal(c.latestRejectedRecordV254([]), null);
+  assert.doesNotMatch(c.rejectedNoticeHtmlV254(rejected), /<b>x/);
+});
