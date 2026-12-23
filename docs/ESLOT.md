@@ -6,7 +6,7 @@ PWA berasingan untuk memantau **hukuman slot** pelatih SKM OLP: pelatih bertugas
 |---|---|
 | Frontend eSlot | repo [itumelaka/eslotitu](https://github.com/itumelaka/eslotitu) → https://itumelaka.github.io/eslotitu/ |
 | Backend | `gas/Code.gs` repo ini, blok `eSLOT — HUKUMAN SLOT`; tab Sheets `HUKUMAN_SLOT` (dicipta automatik) |
-| Deployment GAS | deployment production sedia ada, **Version 27** (23 Dis 2026; eSlot kali terakhir berubah pada Version 24) |
+| Deployment GAS | deployment production sedia ada, **Version 29** (23 Dis 2026; eSlot kali terakhir berubah pada Version 24) |
 | Integrasi eOuting | `assets/hukuman-slot.js?v=4` (cache shell `eouting-cache-v2.4.0-r31`) |
 
 ## Peranan

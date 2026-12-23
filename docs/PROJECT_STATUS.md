@@ -2,6 +2,29 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v2.5.6 — 23 Disember 2026 (milestone)
+
+| Item | Status |
+|---|---|
+| GAS production Version 29 (deployment sedia ada, URL kekal) | PASS — kod live sepadan dengan `gas/Code.gs` |
+| Frontend v2.5.6 / cache r41 di GitHub Pages | PASS |
+| Full suite `node --test tests/*.test.js` | **1024 PASS / 0 FAIL** |
+| Tolak: sebab wajib, disimpan, kad *Permohonan Ditolak* pada pelajar (live) | PASS |
+| Grab: mohon tanpa plat → lulus → keluar → **isi plat selepas keluar** → masuk (live) | PASS |
+| Guard: "GRAB – plat belum diisi", plat muncul melalui auto refresh, carian no. plat (live) | PASS |
+| Guard: *Batal* catatan masuk tidak mengesahkan masuk; loading Sahkan Masuk (live) | PASS |
+| Warden: popup pengesahan Luluskan, termasuk *Batal* (live) | PASS |
+| Guard: Kenderaan Dibenarkan Masuk Hari Ini dengan data sebenar (live) | PASS |
+| Makluman di tengah skrin pada PC (live) | PASS |
+| Tukar Plat Grab (plat kedua); *Batal* pada popup sebab tolak | NOT VERIFIED live — ujian kod sahaja |
+| Telegram "Sebab Ditolak" dan "NO. PLAT GRAB DIISI" | NOT VERIFIED — menunggu semakan pengguna |
+| Cuti Krismas keluar/masuk selepas 5:00 petang; Telegram Krismas format baharu | NOT VERIFIED |
+| Selfie pulang; fon sebenar; Grab sebenar | NOT VERIFIED |
+
+- Dua known failures lama telah ditutup: kedua-dua ujian mengimbas terlalu luas dalam `Code.gs`, lalu terkena modul LI Luar, Sekatan dan Hukuman SLOT. Skop ujian dibetulkan; kod aplikasi tidak berubah.
+- Rekod operasi disimpan dalam cache GAS sehingga 20 saat, jadi status pada skrin lain boleh lewat seketika selepas tindakan.
+- Rekod permohonan akaun ujian telah dikosongkan. `AUDIT_LOG` dikekalkan, dan kedua-dua akaun ujian tidak aktif.
+
 ## v2.5.2 — 23 Disember 2026
 
 | Item | Status |

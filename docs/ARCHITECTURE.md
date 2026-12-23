@@ -361,6 +361,7 @@ Action write lain kekal melalui POST:
 - `confirmOut`
 - `confirmIn`
 - `submitReturnSelfie`
+- `updateRideHailingPlate`
 - `loginAdmin`
 - `getAdminOutingTypes`
 - `createOutingType`

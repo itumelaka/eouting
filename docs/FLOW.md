@@ -522,6 +522,8 @@ Warden boleh:
 
 Sejak v2.5.2, setiap Luluskan/Tolak meminta pengesahan yang memaparkan nama pelajar dan, jika ada Permintaan Khas, keputusan kenderaan/permintaan. *Batal* tidak menghantar apa-apa.
 
+Sejak v2.5.4, *Tolak* meminta sebab wajib (5–300 aksara). Sebab disimpan dalam `catatan`, direkod dalam audit, dimasukkan dalam mesej Telegram dan dipaparkan kepada pelajar sebagai kad *Permohonan Ditolak* selagi ia permohonan terbaharu. Borang kekal terbuka supaya pelajar boleh memohon semula.
+
 Rekod `DIBATALKAN_PELAJAR` tidak berada dalam pending approval atau approved/actionable queue Warden. Jika muncul dalam sejarah authenticated, label dan sebab pembatalan boleh dipaparkan.
 
 Checklist memaparkan semua jenis permohonan. Ikon dan label menggunakan status kontekstual pusat.

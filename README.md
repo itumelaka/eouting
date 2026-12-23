@@ -2,7 +2,18 @@
 
 eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Institut Teknologi Unggas.
 
-**Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
+**Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Live pada 23 Disember 2026: frontend **v2.5.6** (cache `2.4.0-r41`), GAS **Version 29**. Awalan `2.4.0` pada nama cache ialah nama lama, bukan version aplikasi.
+
+## Milestone 23 Disember 2026 — v2.5.1 hingga v2.5.6
+
+Kitaran penuh mohon → lulus/tolak → keluar → masuk telah diuji live dengan akaun ujian:
+
+- **Pelajar:** Permintaan Khas dan kenderaan masuk ITU; plat Grab boleh diisi selepas diluluskan atau selepas keluar; sebab penolakan dipaparkan.
+- **Warden/HEP:** keputusan kenderaan, pengesahan sebelum lulus, dan sebab wajib semasa menolak.
+- **Guard:** senarai kenderaan dibenarkan masuk hari ini, carian no. plat dan plat Grab pada kad pelajar.
+- **Ujian automatik:** 1024 PASS / 0 FAIL.
+
+Status dan perkara yang belum disahkan: [Project Status](docs/PROJECT_STATUS.md).
 
 ## v2.5.6 — 23 Disember 2026
 

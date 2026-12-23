@@ -72,6 +72,7 @@ Jangan tambah PII atau metadata operasi kepada response public tanpa security re
 - `confirmOut`
 - `confirmIn`
 - `submitReturnSelfie`
+- `updateRideHailingPlate`
 - `getCurrentHostelRoster`
 
 Authenticated `getTodayRecords` mengesahkan:

@@ -144,6 +144,8 @@ Feature gate `NO_GUARD_DEPARTURE_ENABLED` fail closed: missing, malformed atau s
 
 No guardian/waris data ditambah kepada No-Guard card atau Telegram. Public Monitoring tidak menerima pending audit, config flag atau internal fallback metadata. Request/completion Telegram failure tidak rollback committed state dan tiada automatic retry; duplicate request/replay tidak menghantar semula.
 
+Untuk `updateRideHailingPlate`, GAS mengesahkan pelajar aktif melalui `student_id` + `no_matrik`, pemilikan permohonan, jenis kenderaan Grab / e-hailing, status `DILULUSKAN_WARDEN` atau `KELUAR`, dan format plat (huruf + nombor, maksimum 80 aksara). Hanya `butiran_kenderaan` dikemas kini, di bawah lock.
+
 Untuk `submitReturnSelfie`, GAS turut mengesahkan:
 
 - `request_id`, `student_id` dan `no_matrik`;

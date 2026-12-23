@@ -113,6 +113,8 @@ Kolum 14 Dis 2026: `masa_keluar_dirancang` (HH:mm, wajib jika `OUTING_TYPES.requ
 
 Kolum 23 Dis 2026: `permintaan_khas` (teks, maks 300), `kenderaan_masuk` (`Ya` atau kosong), `permintaan_status` (`MENUNGGU` / `DIBENARKAN` / `TIDAK_DIBENARKAN`). `telefon_waris` ditulis sebagai teks sejak GAS Version 26 supaya 0 di depan kekal; row lama yang tersimpan sebagai nombor tidak diubah, tetapi 0 dipulihkan semasa paparan, Telegram dan pautan panggilan (`restorePhoneLeadingZero_`).
 
+Tiada kolum baharu untuk v2.5.4–v2.5.6: sebab penolakan disimpan dalam `catatan`; plat Grab disimpan dalam `butiran_kenderaan`, dengan nilai sebelum/selepas dalam audit `UPDATE_RIDE_HAILING_PLATE`. `kenderaan_masuk` sentiasa kosong untuk Grab / e-hailing.
+
 Kolum pembatalan Pelajar:
 
 | Kolum | Nilai / format | Tujuan |
