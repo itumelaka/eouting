@@ -6348,6 +6348,15 @@ function runReturnOperationalNotificationsDryRun() {
   return scanReturnOperationalNotifications_({ dryRun: true });
 }
 
+// Pasang sekali: jalankan dalam editor GAS. Tepat satu trigger lima minit bagi projek ini.
+function installReturnNotificationTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === "scanReturnOperationalNotifications_")
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger("scanReturnOperationalNotifications_").timeBased().everyMinutes(5).create();
+  return "Trigger notifikasi waktu pulang setiap 5 minit dipasang.";
+}
+
 function isOperationalUrgencyLate_(urgency) {
   return Boolean(urgency && urgency.timing_valid && urgency.severity_rank >= 2);
 }
