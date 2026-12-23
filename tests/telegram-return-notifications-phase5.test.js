@@ -157,6 +157,9 @@ test("dry-run builds inspectable batches without Telegram, audit writes, row mut
   const records = [outsideRecord("D1", "21:55"), outsideRecord("D2", "22:00")];
   const before = JSON.stringify(records);
   const fixture = createFixture(records);
+  // Modul lain sah memasang trigger; yang dilarang ialah imbasan ini menyentuhnya.
+  const scriptAppCalls = [];
+  fixture.context.ScriptApp = new Proxy({}, { get: (_, name) => () => { scriptAppCalls.push(String(name)); return []; } });
   const result = fixture.context.scanReturnOperationalNotifications_({ dryRun: true, now: "2026-08-20T21:45:00+08:00" });
   assert.equal(result.dry_run, true);
   assert.equal(stage(result, "DUE_SOON").batch_count, 1);
@@ -165,7 +168,7 @@ test("dry-run builds inspectable batches without Telegram, audit writes, row mut
   assert.equal(fixture.sends.length, 0);
   assert.equal(fixture.audits.length, 0);
   assert.equal(JSON.stringify(records), before);
-  assert.doesNotMatch(gasSource, /ScriptApp\.(?:newTrigger|getProjectTriggers|deleteTrigger)/);
+  assert.deepEqual(scriptAppCalls, []);
 });
 
 test("successful batches send before writing one SENT audit per request", () => {

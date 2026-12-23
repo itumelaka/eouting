@@ -148,7 +148,12 @@ test("trusted read enforces batch limit, full-image size and safe failures", () 
   assert.equal(r.context.getTrustedProfilePhotos_(signed({ photo_variant: "full", entries })).error,
     "TRUSTED_REQUEST_INVALID");
   assert.equal(r.calls.files, 0);
-  const source = gas.slice(gas.indexOf("function getTrustedProfilePhotos_("));
+  // Hanya fungsi baca foto dan pembantunya; Code.gs selepasnya ada modul lain yang sah menulis Sheet.
+  const source = ["getTrustedProfilePhotos_", "verifyTrustedPhotoRequest_", "getProfilePhotoFolder_", "getVerifiedProfilePhotoFile_"].map((name) => {
+    const start = gas.indexOf(`function ${name}(`);
+    assert.notEqual(start, -1, name);
+    return gas.slice(start, gas.indexOf("\n}", start) + 2);
+  }).join("\n");
   assert.match(source, /bytes\.length > 800 \* 1024/);
   assert.match(gas, /bytes\.length > 256 \* 1024/);
   assert.doesNotMatch(source, /getSheet_|getRowsAsObjects_|appendRow|setValue|setValues|deleteSheet/);
