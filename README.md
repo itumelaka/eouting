@@ -2,7 +2,11 @@
 
 eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Institut Teknologi Unggas.
 
-**Production: eOuting V3 di atas GAS/Google Sheets. Eksperimen Worker/D1 telah dihentikan.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Live pada 23 Disember 2026: frontend **v3.0.0** (cache `2.4.0-r42`), GAS **Version 30**. Awalan `2.4.0` pada nama cache ialah nama lama, bukan version aplikasi.
+**Production: eOuting V3 di atas GAS/Google Sheets. Eksperimen Worker/D1 telah dihentikan.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Live pada 23 Disember 2026: frontend **v3.0.1** (cache `2.4.0-r43`), GAS **Version 30**. Awalan `2.4.0` pada nama cache ialah nama lama, bukan version aplikasi.
+
+## v3.0.1 — 23 Disember 2026
+
+Sesi pelajar tersimpan dipulihkan tanpa menunggu senarai nama, jadi buka semula app lebih laju. Frontend sahaja, cache r43; GAS kekal Version 30. Butiran: [Changelog](docs/CHANGELOG.md).
 
 ## v3.0.0 — 23 Disember 2026
 

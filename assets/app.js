@@ -1,4 +1,4 @@
-const APP_VERSION = "3.0.0";
+const APP_VERSION = "3.0.1";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -13232,9 +13232,18 @@ async function initApp() {
     updateFooterActionsVisibility();
     return;
   }
-  await loadLiveMasters();
+  const mastersRequest = loadLiveMasters();
+  // Sesi pelajar tidak perlukan senarai nama, jadi pulihkan terus tanpa menunggunya.
+  const restoreStudentNow = adminRestoreResult === null &&
+    Boolean(getGasWebAppUrlV200()) &&
+    getSavedSession()?.role === "student";
+  if (restoreStudentNow) {
+    isLiveMode = true;
+    await restoreSavedSession();
+  }
+  await mastersRequest;
   refreshStudentClassChoicesV200();
-  if (isLiveMode && adminRestoreResult === null) await restoreSavedSession();
+  if (!restoreStudentNow && isLiveMode && adminRestoreResult === null) await restoreSavedSession();
   updateFooterActionsVisibility();
 }
 

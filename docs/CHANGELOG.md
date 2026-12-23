@@ -2,6 +2,13 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v3.0.1: sesi pelajar dipulihkan lebih cepat (cache r42 → r43; frontend sahaja)
+
+- Apabila app dibuka semula dengan sesi pelajar tersimpan, rekod pelajar diambil terus tanpa menunggu senarai nama log masuk. Senarai nama tetap dimuat serentak.
+- Warden, Guard, Admin dan log masuk baharu tidak berubah. GAS kekal Version 30; Sheet tidak disentuh.
+- Ujian mock (setiap bacaan dilambatkan 2 saat): pemulihan sesi pelajar 4.4 → 2.4 saat.
+- NOT VERIFIED: masa sebenar pada fon dengan data Google sebenar.
+
 ## 2026-12-23 — v3.0.0: eOuting V3, satu backend sahaja; tugas eSlot ditentukan HEP (cache r41 → r42; GAS Version 30)
 
 - **Nama V3** kini merujuk kepada production semasa (GitHub Pages → GAS → Google Sheets). Eksperimen Worker/D1 yang dahulu dirujuk sebagai "V3" telah **dihentikan**; kodnya kekal dalam `proxy/` sebagai sejarah.

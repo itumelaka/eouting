@@ -191,10 +191,10 @@ test("Admin layout is responsive, touch-safe and accessibility-aware", () => {
 });
 
 test("r17 cache is consistent while displayed application version stays v2.4.0", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r42/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r42/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r42/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r43/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r43/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r43/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r16/);
-  assert.match(html, /eOuting ITU • v3\.0\.0/);
-  assert.equal(version.version, "3.0.0");
+  assert.match(html, /eOuting ITU • v3\.0\.1/);
+  assert.equal(version.version, "3.0.1");
 });
