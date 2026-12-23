@@ -2,6 +2,16 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v3.0.2 — 23 Disember 2026
+
+| Item | Status |
+|---|---|
+| Frontend v3.0.2 / cache r44 (GAS kekal Version 30) | Dalam `main` |
+| Full suite `node --test tests/*.test.js` | PASS |
+| Kad pelajar Admin, data contoh (ujian tempatan) | PASS |
+| v3.0.1: pulih sesi pelajar di Chrome, live, akaun ujian | PASS |
+| Fon sebenar | NOT VERIFIED |
+
 ## v3.0.1 — 23 Disember 2026
 
 | Item | Status |

@@ -137,10 +137,10 @@ test("semantic badges and role colors remain distinct", () => {
 });
 
 test("r20 audit remains green under the r21 cache while display version remains v2.4.0", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r43/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r43/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r43/);
-  assert.match(html, /eOuting ITU • v3\.0\.1/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r44/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r44/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r44/);
+  assert.match(html, /eOuting ITU • v3\.0\.2/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r19/);
 });
 

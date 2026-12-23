@@ -2,6 +2,13 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v3.0.2: kad pelajar Admin lebih jelas (cache r43 → r44; frontend sahaja)
+
+- Tetapan Pelajar: status dipaparkan sebagai lencana berwarna (hijau = Aktif, kelabu = Tidak Aktif), bukan seperti butang.
+- Setiap kad ada petunjuk *Tekan untuk tindakan* / *Tutup*. Butang Edit, Buang Foto, Aktifkan dan Nyahaktif tidak berubah.
+- GAS kekal Version 30; Sheet tidak disentuh.
+- Turut direkodkan untuk v3.0.1: pemulihan sesi pelajar diuji live di Chrome dengan akaun ujian; rekod diminta serentak dengan senarai nama (3.2–10.1 saat bergantung pada GAS). Akaun ujian dinyahaktifkan semula.
+
 ## 2026-12-23 — v3.0.1: sesi pelajar dipulihkan lebih cepat (cache r42 → r43; frontend sahaja)
 
 - Apabila app dibuka semula dengan sesi pelajar tersimpan, rekod pelajar diambil terus tanpa menunggu senarai nama log masuk. Senarai nama tetap dimuat serentak.

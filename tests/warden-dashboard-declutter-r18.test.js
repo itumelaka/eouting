@@ -94,9 +94,9 @@ test("Guard r18 search and lifecycle controls remain untouched", () => {
 });
 
 test("r18 behavior remains consistent under r21 and display version remains v2.4.0", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r43/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r43/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r43/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r44/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r44/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r44/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r18/);
-  assert.match(html, /eOuting ITU • v3\.0\.1/);
+  assert.match(html, /eOuting ITU • v3\.0\.2/);
 });

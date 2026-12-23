@@ -130,9 +130,9 @@ test("accessibility styling covers focus, touch targets, autofill and reduced mo
 });
 
 test("r13 access UI remains intact under the r17 frontend cache revision", () => {
-  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r43/);
-  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r43/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r43/);
-  assert.match(html, /eOuting ITU • v3\.0\.1/);
+  assert.match(html, /assets\/style\.css\?v=2\.4\.0-r44/);
+  assert.match(html, /assets\/app\.js\?v=2\.4\.0-r44/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r44/);
+  assert.match(html, /eOuting ITU • v3\.0\.2/);
   assert.doesNotMatch(`${html}\n${worker}`, /2\.4\.0-r13/);
 });

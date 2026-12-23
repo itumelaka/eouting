@@ -628,3 +628,13 @@ body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#
 /* Semua makluman di tengah skrin (PC dan fon). Ruang kosong di sekeliling masih boleh ditekan. */
 body .toast-host{inset:0;align-content:center;z-index:2000}
 body .toast-card{box-shadow:0 24px 60px rgba(21,46,64,.38)}
+
+/* Kad pelajar: status ialah maklumat (lencana), tindakan ada petunjuk tekan */
+body:has(#admin.admin-dashboard.active) #admin .admin-student-card .clay-status-badge{border:0;box-shadow:none;border-radius:999px;padding:4px 10px;white-space:nowrap;cursor:inherit;width:auto;max-width:max-content;flex:0 0 auto;align-self:center;justify-self:start;margin:0}
+body:has(#admin.admin-dashboard.active) #admin .admin-student-card .clay-status-badge.is-active{background:#dcfce7;color:#14532d}
+body:has(#admin.admin-dashboard.active) #admin .admin-student-card .clay-status-badge.is-inactive{background:#e2e8f0;color:#475569}
+.admin-student-card .clay-status-badge::before{content:"\25CF";margin-right:5px}
+summary.admin-student-card-heading{flex-wrap:wrap}
+.admin-student-expand-hint{flex:0 0 100%;text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #d2dce3;font-size:0.8rem;font-weight:700;color:#152e40;text-decoration:underline}
+.admin-student-expand-hint::before{content:"Tekan untuk tindakan \25BE"}
+details.admin-student-card[open] .admin-student-expand-hint::before{content:"Tutup \25B4"}

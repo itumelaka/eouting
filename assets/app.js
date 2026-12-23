@@ -1,4 +1,4 @@
-const APP_VERSION = "3.0.1";
+const APP_VERSION = "3.0.2";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -2509,6 +2509,7 @@ function adminStudentCardV200(student) {
           </div>
         </div>
         <span class="clay-status-badge ${isActive ? "is-active" : "is-inactive"}">${isActive ? "Aktif" : "Tidak Aktif"}</span>
+        <span class="admin-student-expand-hint"></span>
       </summary>
       <p class="admin-student-code-row"><span class="admin-student-id">${escapeHtml(student.student_id)}</span>${liBadge} ${escapeHtml(student.jantina || "-")}</p>
       <p class="admin-student-contact">${contact}${student.institution_code ? ` · Institusi: ${escapeHtml(adminLiInstitutionsV240.find((item) => item.institution_code === student.institution_code)?.display_name || student.institution_code)}` : ""}</p>
