@@ -11613,6 +11613,8 @@ function validateSemesterRequestV160() {
   const config = getSelectedStudentOutingTypeConfigV200();
   const configMessage = config ? validateStudentOutingTypeConfigV200(config) : "";
   if (configMessage) return configMessage;
+  const specialRequestMessage = typeof validateSpecialRequestV251 === "function" ? validateSpecialRequestV251() : "";
+  if (specialRequestMessage) return specialRequestMessage;
   if (!config && !returnDate) return "Tarikh Pulang Ke Asrama diperlukan.";
   if (!config && !returnTime) return "Masa Dijangka Pulang Ke Asrama diperlukan.";
   if (leaveDate && returnDate < leaveDate) return "Tarikh Pulang Ke Asrama tidak boleh lebih awal daripada tarikh keluar.";
@@ -11643,7 +11645,11 @@ function buildSemesterPayloadV160(student) {
     catatan: els.emergencyNoteInput ? els.emergencyNoteInput.value.trim() : "",
     tarikh_balik: els.returnDateInput ? els.returnDateInput.value : "",
     hari_balik: getDayNameFromDateKeyV160(els.returnDateInput ? els.returnDateInput.value : ""),
-    masa_balik_dijangka: els.expectedReturnTimeInput ? els.expectedReturnTimeInput.value : ""
+    masa_balik_dijangka: els.expectedReturnTimeInput ? els.expectedReturnTimeInput.value : "",
+    masa_keluar_dirancang: els.plannedDepartureTimeInput && !els.plannedDepartureTimeInput.disabled
+      ? els.plannedDepartureTimeInput.value
+      : "",
+    ...(typeof readSpecialRequestV251 === "function" ? readSpecialRequestV251() : {})
   };
 }
 

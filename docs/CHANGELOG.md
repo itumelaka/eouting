@@ -2,9 +2,15 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — Pembetulan borang Cuti Semester (cache r33 → r34)
+
+- Punca: Cuti Semester menggunakan laluan hantar berasingan (`buildSemesterPayloadV160`) yang tidak menghantar `masa_keluar_dirancang`, `permintaan_khas` dan `kenderaan_masuk`. GAS menolak permohonan dengan "Masa dirancang keluar diperlukan." walaupun borang lengkap.
+- Ketiga-tiga medan kini dihantar; semakan tujuan dan no. plat Permintaan Khas turut dijalankan. Tiada perubahan GAS atau Sheets.
+- Ujian: `semester-payload-v252.test.js`. NOT VERIFIED: permohonan Cuti Semester sebenar selepas deploy.
+
 ## 2026-12-23 — v2.5.1: Permintaan Khas + pembetulan tarikh/lewat (cache r32 → r33)
 
-**Status: frontend dalam `main`; `gas/Code.gs` dalam repo BELUM dideploy ke production semasa entri ini ditulis.**
+**Status: frontend dalam `main`; `gas/Code.gs` dideploy ke production sebagai GAS Version 25 pada 23 Dis 2026, 8:10 pagi (deployment sedia ada, URL kekal).**
 
 - **Permintaan Khas** (menggantikan WhatsApp): borang ada teks bebas (maks 300) dan kotak *Kenderaan perlu masuk kawasan ITU* (wajib tujuan + no. plat). Warden pilih *Luluskan + Kenderaan Masuk/Permintaan*, *Luluskan Outing Sahaja* atau *Tolak*. Keputusan dan no. plat dipaparkan pada kad Guard, kad pelajar dan Telegram. Kolum baharu `permintaan_khas`, `kenderaan_masuk`, `permintaan_status` (dicipta automatik semasa permohonan pertama).
 - Borang Permintaan Khas tersembunyi sehingga GAS menghantar `special_request_enabled`, supaya frontend baharu selamat dengan GAS lama.
