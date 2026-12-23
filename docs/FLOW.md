@@ -543,6 +543,8 @@ Tindakan `Sahkan Keluar` menggunakan penegasan oren dan `Sahkan Masuk` menggunak
 
 Kedua-dua tindakan menggunakan in-flight lock/loading tersendiri supaya klik berulang tidak menghasilkan request kedua; success/error dan backend validation kekal authoritative.
 
+`Kenderaan Dibenarkan Masuk Hari Ini` (v2.5.3) menyenaraikan kenderaan yang Warden benarkan untuk tarikh keluar hari ini. Ia paparan sahaja; pengesahan pelajar kekal melalui Sahkan Keluar/Masuk. Carian menerima nama atau no. plat.
+
 Quick filter Guard:
 
 - Semua

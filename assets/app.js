@@ -1,4 +1,4 @@
-const APP_VERSION = "2.5.2";
+const APP_VERSION = "2.5.3";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -539,6 +539,8 @@ const els = {
   wardenReloadAction: null,
   guardApprovedList: document.querySelector("#guardApprovedList"),
   guardOutList: document.querySelector("#guardOutList"),
+  guardVehiclesList: document.querySelector("#guardVehiclesList"),
+  guardVehiclesCount: document.querySelector("#guardVehiclesCount"),
   guardRefreshButton: null,
   guardLastUpdated: null,
   guardOperationalControls: document.querySelector("#guardOperationalControls"),
@@ -5333,6 +5335,7 @@ function specialRequestHtmlV251(record) {
         <strong>${label}</strong>
         ${vehicle ? `<span class="special-request-plate">${escapeHtml(record.butiran_kenderaan || "Tiada no. plat")}</span>` : ""}
         <span>${escapeHtml(record.permintaan_khas)}</span>
+        ${record.tarikh && typeof formatDisplayDate === "function" ? `<span>Untuk tarikh: <b>${escapeHtml(formatDisplayDate(record.tarikh))}</b></span>` : ""}
       </div>`;
 }
 
@@ -8985,8 +8988,46 @@ function uniqueRecordsByRequestId(records) {
   });
 }
 
+// Kenderaan yang Warden benarkan masuk pada tarikh keluar hari ini. Belum keluar dahulu, ikut masa.
+function guardVehicleRecordsV253(records, now) {
+  const today = toMalaysiaDateKeyV251(now || new Date());
+  return uniqueRecordsByRequestId(records.filter((record) => (
+    (record.status === STATUS.approved || record.status === STATUS.out)
+    && String(record.kenderaan_masuk || "").trim().toLowerCase() === "ya"
+    && String(record.permintaan_status || "").trim().toUpperCase() === "DIBENARKAN"
+    && toMalaysiaDateKeyV251(record.tarikh) === today
+  ))).sort((a, b) => (
+    Number(a.status === STATUS.out) - Number(b.status === STATUS.out)
+    || (normalizeTimeOnlyValue(a.masa_keluar_dirancang) || "99:99").localeCompare(normalizeTimeOnlyValue(b.masa_keluar_dirancang) || "99:99")
+  ));
+}
+
+function guardVehicleRowHtmlV253(record) {
+  const hasLeft = record.status === STATUS.out;
+  const planned = normalizeTimeOnlyValue(record.masa_keluar_dirancang);
+  return `
+    <article class="guard-vehicle${hasLeft ? " guard-vehicle-left" : ""}">
+      <strong class="guard-vehicle-plate">${escapeHtml(record.butiran_kenderaan || "Tiada no. plat")}</strong>
+      <span class="guard-vehicle-student">${escapeHtml(record.studentName || record.nama || "-")} (${escapeHtml(record.className || record.kelas || "-")})</span>
+      <span>${escapeHtml(formatDisplayDate(record.tarikh))}${planned ? ` · Dirancang keluar ${escapeHtml(formatExpectedReturnTime(planned))}` : ""}</span>
+      <span>${escapeHtml(record.permintaan_khas || "")}</span>
+      <span class="guard-vehicle-state">${hasLeft ? "Pelajar telah keluar" : "✅ Dibenarkan masuk"}</span>
+    </article>`;
+}
+
+function renderGuardVehiclesV253() {
+  if (!els.guardVehiclesList) return;
+  const all = guardVehicleRecordsV253(outingRecords);
+  const shown = filterGuardRecordsBySearchV18(all);
+  if (els.guardVehiclesCount) els.guardVehiclesCount.textContent = String(all.length);
+  els.guardVehiclesList.innerHTML = shown.length
+    ? shown.map(guardVehicleRowHtmlV253).join("")
+    : `<p class="guard-vehicles-empty">${all.length ? "Tiada kenderaan dibenarkan yang sepadan dengan carian." : "Tiada kenderaan dibenarkan masuk hari ini."}</p>`;
+}
+
 function renderGuard() {
   ensureGuardRefreshControls();
+  if (typeof renderGuardVehiclesV253 === "function") renderGuardVehiclesV253();
   const approvedRecords = filterGuardRecordsBySearchV18(uniqueRecordsByRequestId(
     outingRecords.filter((record) => record.status === STATUS.approved)
   ));
@@ -10807,6 +10848,8 @@ function showStaffDashboardLoading(role) {
     const message = "Memuatkan rekod keluar masuk...";
     if (els.guardApprovedList) els.guardApprovedList.innerHTML = emptyState(message);
     if (els.guardOutList) els.guardOutList.innerHTML = emptyState(message);
+    if (els.guardVehiclesList) els.guardVehiclesList.innerHTML = emptyState(message);
+    if (els.guardVehiclesCount) els.guardVehiclesCount.textContent = "…";
   }
 }
 
@@ -10877,7 +10920,12 @@ function guardRecordSearchValuesV18(record) {
 
 function guardRecordMatchesSearchV18(record, query) {
   const normalizedQuery = normalizeGuardSearchQueryV18(query);
-  return !normalizedQuery || guardRecordSearchValuesV18(record).some((value) => (
+  if (!normalizedQuery) return true;
+  // No. plat: abaikan jarak dan sengkang, jadi "jxg1393" sepadan dengan "JXG 1393".
+  const compact = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const plateQuery = compact(normalizedQuery);
+  if (plateQuery.length >= 2 && compact(record && record.butiran_kenderaan).includes(plateQuery)) return true;
+  return guardRecordSearchValuesV18(record).some((value) => (
     String(value || "").toLocaleLowerCase("ms-MY").includes(normalizedQuery)
   ));
 }

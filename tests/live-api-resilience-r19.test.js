@@ -387,9 +387,9 @@ test("Student, Warden and Guard directories apply independently", () => {
 });
 
 test("r19 resilience remains intact under the r21 presentation cache", () => {
-  assert.match(htmlSource, /assets\/style\.css\?v=2\.4\.0-r37/);
-  assert.match(htmlSource, /assets\/app\.js\?v=2\.4\.0-r37/);
-  assert.match(workerSource, /eouting-cache-v2\.4\.0-r37/);
+  assert.match(htmlSource, /assets\/style\.css\?v=2\.4\.0-r38/);
+  assert.match(htmlSource, /assets\/app\.js\?v=2\.4\.0-r38/);
+  assert.match(workerSource, /eouting-cache-v2\.4\.0-r38/);
   assert.match(extractFunction(appSource, "fetchApiGetWithRetry"), /getGasWebAppUrlV200\(\)/);
   assert.doesNotMatch(appSource, /sessionStorage[^\n]*googleusercontent|localStorage[^\n]*googleusercontent/);
 });

@@ -1,5 +1,5 @@
 {
-  "version": "2.5.2",
+  "version": "2.5.3",
   "releasedAt": "2026-12-23",
-  "notes": "Pembetulan borang Cuti Semester, pengesahan sebelum Warden lulus/tolak, Batal pada catatan masuk, semakan masa keluar dan nombor telefon waris."
+  "notes": "Guard: senarai Kenderaan Dibenarkan Masuk Hari Ini, carian ikut no. plat dan tarikh pada kotak kenderaan."
 }

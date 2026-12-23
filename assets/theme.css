@@ -599,3 +599,17 @@ body #appWorkspace .badge.badge-returned:not(.status-pill),body #appWorkspace .b
 body #appWorkspace #warden .badge.badge-emergency{background:#b8323d !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}
 /* 23 Dis 2026: butang Muat Semula pada notis Versi Baru Tersedia (tak nampak) */
 body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#ceff52 !important;border:1px solid #b5e63a !important;color:#152e40 !important;-webkit-text-fill-color:#152e40 !important}
+
+/* 23 Dis 2026: Guard - Kenderaan Dibenarkan Masuk Hari Ini */
+#guard .guard-vehicles{margin:16px 0 22px;padding:16px;border:2px solid #1f6b49;border-radius:14px;background:#f1faf5;color:#152e40}
+#guard .guard-vehicles h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:1.1rem;color:#124a31 !important;-webkit-text-fill-color:#124a31}
+#guard .guard-vehicles p{margin:4px 0 0;color:#3d5464}
+#guard .guard-vehicles-count{min-width:28px;padding:2px 9px;border-radius:999px;background:#1f6b49;color:#fff;-webkit-text-fill-color:#fff;text-align:center;font-size:.95rem}
+#guard #guardVehiclesList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+#guard .guard-vehicle{display:grid;gap:3px;padding:12px 14px;border:1px solid #a9d3bd;border-left:6px solid #1f6b49;border-radius:12px;background:#fff;color:#152e40;overflow-wrap:anywhere}
+#guard .guard-vehicle-plate{font-size:1.5rem;line-height:1.2;letter-spacing:.03em;text-transform:uppercase;color:#152e40}
+#guard .guard-vehicle-student{font-weight:700}
+#guard .guard-vehicle-state{margin-top:4px;font-weight:700;color:#1f6b49}
+#guard .guard-vehicle-left{border-color:#d2dce3;border-left-color:#7b8d99;background:#f4f6f7}
+#guard .guard-vehicle-left .guard-vehicle-state{color:#4d6170}
+#guard .guard-vehicles .guard-vehicles-empty{grid-column:1/-1;font-weight:600}

@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="assets/pwa-logo.png">
-    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r37">
-    <link rel="stylesheet" href="assets/theme.css?v=7">
+    <link rel="stylesheet" href="assets/style.css?v=2.4.0-r38">
+    <link rel="stylesheet" href="assets/theme.css?v=8">
     <link rel="stylesheet" href="assets/glass.css?v=3">
   </head>
   <body>
@@ -367,10 +367,16 @@
             <span class="guard-search-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
             </span>
-            <input id="guardStudentSearch" type="search" inputmode="search" autocomplete="off" aria-label="Cari pelajar" placeholder="Taip nama pelajar...">
+            <input id="guardStudentSearch" type="search" inputmode="search" autocomplete="off" aria-label="Cari pelajar" placeholder="Taip nama pelajar atau no. plat...">
             <button class="guard-search-clear" id="guardSearchClear" type="button" aria-label="Kosongkan carian pelajar" hidden>✕</button>
           </div>
         </div>
+
+        <section class="guard-vehicles" id="guardVehicles" aria-labelledby="guardVehiclesTitle">
+          <h3 id="guardVehiclesTitle">🚗 Kenderaan Dibenarkan Masuk Hari Ini <span class="guard-vehicles-count" id="guardVehiclesCount">0</span></h3>
+          <p>Padankan no. plat sebelum membenarkan kenderaan masuk.</p>
+          <div id="guardVehiclesList"></div>
+        </section>
 
         <h3 class="list-title guard-list-title guard-list-title-out">Keluar · Menunggu Pengesahan</h3>
         <p class="guard-list-hint">Pelajar masih di kampus. Gunakan <strong>Sahkan Keluar</strong> hanya apabila pelajar meninggalkan pos guard.</p>
@@ -939,7 +945,7 @@
       </section>
 
       <footer class="app-footer">
-      <span id="appVersionText">eOuting ITU • v2.5.2</span>
+      <span id="appVersionText">eOuting ITU • v2.5.3</span>
         <span class="beta-api-indicator" id="betaApiIndicator" hidden>BETA API</span>
       </footer>
     </main>
@@ -991,7 +997,7 @@
 
     <script src="assets/dialog.js?v=3"></script>
     <script src="assets/lokasi-pin.js?v=2"></script>
-    <script src="assets/app.js?v=2.4.0-r37"></script>
+    <script src="assets/app.js?v=2.4.0-r38"></script>
     <script src="assets/li-luar.js?v=7"></script>
     <script src="assets/sekatan.js?v=3"></script>
     <script src="assets/hukuman-slot.js?v=4"></script>

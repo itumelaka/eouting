@@ -2,6 +2,15 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v2.5.3: Guard — Kenderaan Dibenarkan Masuk Hari Ini (cache r37 → r38)
+
+- Seksyen baharu di atas senarai Guard: no. plat besar, nama/kelas, tarikh, masa dirancang keluar dan sebab. Hanya `kenderaan_masuk=Ya` + `permintaan_status=DIBENARKAN` dengan **tarikh keluar hari ini** (diluluskan atau sedang keluar). Yang telah keluar ditanda dan turun ke bawah.
+- Carian Guard kini menerima no. plat (jarak/sengkang diabaikan) untuk semua senarai Guard.
+- Kotak kenderaan/permintaan khas pada semua kad memaparkan "Untuk tarikh".
+- Frontend sahaja; tiada perubahan GAS atau Sheets. Senarai ikut auto refresh Guard sedia ada (30 saat).
+- Had: hari pelajar pulang tidak disenaraikan; keputusan Warden masih nampak pada kad pelajar.
+- Ujian: `guard-vehicles-v253.test.js`. NOT VERIFIED: paparan live dengan kenderaan sebenar, fon Guard.
+
 ## 2026-12-23 — v2.5.2: Pembetulan flow selepas ujian hujung ke hujung (cache r34 → r37; GAS Version 26 → 27)
 
 - Guard: *Batal* pada popup Catatan Masuk kini benar-benar membatalkan; sebelum ini pelajar tetap disahkan masuk.

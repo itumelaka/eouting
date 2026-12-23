@@ -32,7 +32,7 @@ test("r18 has exactly one accessible Guard search inside shared operational cont
   assert.equal((html.match(/id="guardStudentSearch"/g) || []).length, 1);
   assert.equal((html.match(/id="guardSearchControl"/g) || []).length, 1);
   assert.match(html, /id="guardOperationalControls"[\s\S]*id="guardStudentSearch"[\s\S]*Keluar · Menunggu Pengesahan/);
-  assert.match(html, /type="search"[\s\S]*aria-label="Cari pelajar"[\s\S]*placeholder="Taip nama pelajar\.\.\."/);
+  assert.match(html, /type="search"[\s\S]*aria-label="Cari pelajar"[\s\S]*placeholder="Taip nama pelajar atau no\. plat\.\.\."/);
   assert.doesNotMatch(html, /<label[^>]*for="guardStudentSearch"/);
 });
 
@@ -121,9 +121,9 @@ test("r18 search is mobile-safe, keyboard visible and touch sized", () => {
 });
 
 test("r18 Guard search remains green under the r21 presentation cache", () => {
-  assert.match(html, /style\.css\?v=2\.4\.0-r37/);
-  assert.match(html, /app\.js\?v=2\.4\.0-r37/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r37/);
-  assert.match(app, /const APP_VERSION = "2\.5\.2"/);
-  assert.match(html, /eOuting ITU • v2\.5\.2/);
+  assert.match(html, /style\.css\?v=2\.4\.0-r38/);
+  assert.match(html, /app\.js\?v=2\.4\.0-r38/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r38/);
+  assert.match(app, /const APP_VERSION = "2\.5\.3"/);
+  assert.match(html, /eOuting ITU • v2\.5\.3/);
 });
