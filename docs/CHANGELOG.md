@@ -5,6 +5,7 @@ Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts
 ## 2026-12-23 — v2.5.6: makluman di tengah skrin (cache r40 → r41)
 
 - Kotak makluman (berjaya, ralat, versi baharu) dipindahkan ke tengah skrin; sebelum ini di atas pada PC dan di bawah pada fon. CSS sahaja, GAS kekal Version 29.
+- QA live v2.5.4–v2.5.6 dengan akaun ujian (PASS): sebab tolak wajib, kad penolakan pelajar, Grab tanpa plat, lulus, keluar, plat diisi selepas keluar, plat pada kad/carian Guard, *Batal* catatan masuk, sahkan masuk. Rekod ujian dikosongkan dan akaun ujian dinyahaktifkan. NOT VERIFIED: Tukar Plat Grab, fon sebenar, Grab sebenar.
 
 ## 2026-12-23 — v2.5.5: Grab tunggu di luar gate utama; plat boleh diisi selepas keluar (cache r39 → r40; GAS Version 29)
 
