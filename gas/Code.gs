@@ -602,6 +602,7 @@ function doPost(e) {
     if (action === "closeRequestByAdmin") return jsonResponse(closeRequestByAdmin(payload));
     if (action === "submitRequest") return jsonResponse(submitRequest(payload));
     if (action === "cancelStudentRequest") return jsonResponse(cancelStudentRequest(payload));
+    if (action === "updateRideHailingPlate") return jsonResponse(updateRideHailingPlate(payload));
     if (action === "requestDepartureConfirmation") return jsonResponse(requestDepartureConfirmation(payload));
     if (action === "approveRequest") return jsonResponse(approveRequest(payload));
     if (action === "rejectRequest") return jsonResponse(rejectRequest(payload));
@@ -2593,6 +2594,77 @@ function validateInitialRequestStatus_(status) {
   return normalizedStatus;
 }
 
+// Grab/e-hailing: plat hanya diketahui selepas pemandu terima tempahan, jadi ia diisi kemudian.
+function isRideHailingVehicle_(vehicleType) {
+  return normalizeText_(vehicleType) === "grab / e-hailing";
+}
+
+function validateRideHailingPlate_(value) {
+  const plate = String(value === undefined || value === null ? "" : value).replace(/\s+/g, " ").trim();
+  if (plate.length > 80) throw new Error("No. plat dan model tidak boleh melebihi 80 aksara.");
+  if (!/[a-z]/i.test(plate) || !/\d/.test(plate)) {
+    throw new Error("No. plat tidak sah. Contoh: VBK 1234, Perodua Bezza putih.");
+  }
+  return plate;
+}
+
+function updateRideHailingPlate(payload) {
+  const data = payload || {};
+  const requestId = String(data.request_id || "").trim();
+  const studentId = String(data.student_id || "").trim();
+  const noMatrik = String(data.no_matrik || "").trim();
+  if (!requestId || !studentId || !noMatrik) {
+    throw new Error("request_id, student_id dan no_matrik diperlukan.");
+  }
+  const plate = validateRideHailingPlate_(data.butiran_kenderaan);
+  const student = findActiveStudent_(studentId, noMatrik);
+  if (!student) throw new Error("Akses sesi pelajar tidak sah.");
+
+  const change = withScriptLock_(function () {
+    const found = findRowByRequestId_(requestId);
+    if (!found) throw new Error("Permohonan tidak dijumpai.");
+    const record = found.record;
+    if (normalizeText_(record.student_id) !== normalizeText_(student.student_id)
+        || normalizeText_(record.no_matrik) !== normalizeText_(student.no_matrik)) {
+      throw new Error("Anda tidak dibenarkan mengubah permohonan pelajar lain.");
+    }
+    if (String(record.status || "").trim().toUpperCase() !== STATUS.approved) {
+      throw new Error("No. plat hanya boleh diisi selepas diluluskan dan sebelum anda disahkan keluar.");
+    }
+    if (!isRideHailingVehicle_(record.jenis_kenderaan)
+        || normalizeText_(record.kenderaan_masuk) !== "ya"
+        || record.permintaan_status !== SPECIAL_REQUEST_STATUS.approved) {
+      throw new Error("Permohonan ini tiada kelulusan Grab masuk kawasan ITU.");
+    }
+    const previous = String(record.butiran_kenderaan || "").trim();
+    if (previous !== plate) {
+      updateRowByHeaders_(found.sheet, found.rowNumber, { butiran_kenderaan: plate });
+      SpreadsheetApp.flush();
+    }
+    return { previous: previous, record: record };
+  }, "Permohonan sedang dikemas kini. Sila cuba sebentar lagi.");
+
+  if (change.previous !== plate) {
+    invalidateOperationalRecordsCache_();
+    appendAuditLog("UPDATE_RIDE_HAILING_PLATE", requestId, "Student", student.nama, JSON.stringify({
+      sebelum: change.previous, selepas: plate
+    }));
+    try {
+      sendTelegramMessage_([
+        "🚕 NO. PLAT GRAB " + (/\d/.test(change.previous) ? "DITUKAR" : "DIISI"),
+        "",
+        "Nama: " + (student.nama || "-"),
+        "Kelas: " + (student.kelas || "-"),
+        "No. Plat: " + plate,
+        "Kenderaan masuk ITU: ✅ DIBENARKAN"
+      ].join("\n"));
+    } catch (telegramError) {
+      console.warn("UPDATE_RIDE_HAILING_PLATE Telegram notification failed.");
+    }
+  }
+  return { request_id: requestId, butiran_kenderaan: plate };
+}
+
 // Permintaan khas pelajar (23 Dis 2026): teks bebas + tanda kenderaan perlu masuk kawasan ITU.
 function normalizeSpecialRequestV251_(payload) {
   const data = payload || {};
@@ -2600,7 +2672,8 @@ function normalizeSpecialRequestV251_(payload) {
   const vehicleEntry = data.kenderaan_masuk === true || normalizeText_(data.kenderaan_masuk) === "ya";
   if (text.length > 300) throw new Error("Permintaan khas tidak boleh melebihi 300 aksara.");
   if (vehicleEntry && !text) throw new Error("Nyatakan tujuan kenderaan perlu masuk kawasan ITU.");
-  if (vehicleEntry && !String(data.butiran_kenderaan || data.vehicle_detail || "").trim()) {
+  if (vehicleEntry && !isRideHailingVehicle_(data.jenis_kenderaan || data.vehicle_type)
+      && !String(data.butiran_kenderaan || data.vehicle_detail || "").trim()) {
     throw new Error("No. plat diperlukan jika kenderaan perlu masuk kawasan ITU.");
   }
   return {

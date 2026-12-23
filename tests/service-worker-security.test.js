@@ -9,10 +9,10 @@ const workerSource = fs.readFileSync(path.join(root, "service-worker.js"), "utf8
 const appSource = fs.readFileSync(path.join(root, "assets", "app.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-const EXPECTED_VERSION = "2.5.3";
-const EXPECTED_ASSET_REVISION = "2.4.0-r38";
+const EXPECTED_VERSION = "2.5.4";
+const EXPECTED_ASSET_REVISION = "2.4.0-r39";
 const EXPECTED_RELEASE_DATE = "2026-12-23";
-const EXPECTED_RELEASE_NOTE = "Guard: senarai Kenderaan Dibenarkan Masuk Hari Ini, carian ikut no. plat dan tarikh pada kotak kenderaan.";
+const EXPECTED_RELEASE_NOTE = "Grab/e-hailing: Warden luluskan dahulu, pelajar isi no. plat kemudian dan Guard nampak terus.";
 
 function createWorker(cacheNames = []) {
   const listeners = {};

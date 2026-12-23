@@ -545,6 +545,8 @@ Kedua-dua tindakan menggunakan in-flight lock/loading tersendiri supaya klik ber
 
 `Kenderaan Dibenarkan Masuk Hari Ini` (v2.5.3) menyenaraikan kenderaan yang Warden benarkan untuk tarikh keluar hari ini. Ia paparan sahaja; pengesahan pelajar kekal melalui Sahkan Keluar/Masuk. Carian menerima nama atau no. plat.
 
+Untuk Grab / e-hailing (v2.5.4), kelulusan Warden ialah untuk satu Grab bagi pelajar itu, bukan plat tertentu. Pelajar mengisi plat selepas kelulusan melalui `updateRideHailingPlate`; Guard melihat "GRAB – plat belum diisi" sehingga itu dan boleh menyemak skrin app Grab pelajar.
+
 Quick filter Guard:
 
 - Semua

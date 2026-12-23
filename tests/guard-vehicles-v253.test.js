@@ -19,7 +19,7 @@ function load(records) {
   });
   vm.runInContext(["parseFlexibleDate", "getKualaLumpurParts", "normalizeTimeOnlyValue", "toMalaysiaDateKeyV251", "escapeHtml",
     "normalizeGuardSearchQueryV18", "guardRecordSearchValuesV18", "guardRecordMatchesSearchV18", "filterGuardRecordsBySearchV18",
-    "guardVehicleRecordsV253", "guardVehicleRowHtmlV253", "renderGuardVehiclesV253"].map(fn).join("\n"), c);
+    "isRideHailingV254", "isVehiclePlateV254", "vehiclePlateTextV254", "guardVehicleRecordsV253", "guardVehicleRowHtmlV253", "renderGuardVehiclesV253"].map(fn).join("\n"), c);
   return c;
 }
 const base = { status: "Diluluskan Warden", kenderaan_masuk: "Ya", permintaan_status: "DIBENARKAN", tarikh: "2026-12-23", nama: "ALI", kelas: "A2", butiran_kenderaan: "JXG 1393, Proton" };

@@ -1,5 +1,5 @@
 {
-  "version": "2.5.3",
+  "version": "2.5.4",
   "releasedAt": "2026-12-23",
-  "notes": "Guard: senarai Kenderaan Dibenarkan Masuk Hari Ini, carian ikut no. plat dan tarikh pada kotak kenderaan."
+  "notes": "Grab/e-hailing: Warden luluskan dahulu, pelajar isi no. plat kemudian dan Guard nampak terus."
 }
