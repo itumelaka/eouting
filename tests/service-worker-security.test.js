@@ -9,10 +9,10 @@ const workerSource = fs.readFileSync(path.join(root, "service-worker.js"), "utf8
 const appSource = fs.readFileSync(path.join(root, "assets", "app.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const versionInfo = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-const EXPECTED_VERSION = "2.5.6";
-const EXPECTED_ASSET_REVISION = "2.4.0-r41";
+const EXPECTED_VERSION = "3.0.0";
+const EXPECTED_ASSET_REVISION = "2.4.0-r42";
 const EXPECTED_RELEASE_DATE = "2026-12-23";
-const EXPECTED_RELEASE_NOTE = "Semua makluman kini dipaparkan di tengah skrin.";
+const EXPECTED_RELEASE_NOTE = "eOuting V3: sistem lebih kemas dan selamat. Cara guna kekal sama.";
 
 function createWorker(cacheNames = []) {
   const listeners = {};

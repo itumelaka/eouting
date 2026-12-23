@@ -1,4 +1,4 @@
-const APP_VERSION = "2.5.6";
+const APP_VERSION = "3.0.0";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.

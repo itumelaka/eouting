@@ -125,11 +125,11 @@
     if (banner) {
       banner.hidden = !active;
       banner.innerHTML = active ? `
-        <h3>⚠️ Anda dikenakan Hukuman Slot di reban</h3>
+        <h3>⚠️ Anda dikenakan Hukuman Slot</h3>
         <p>Outing <strong>tidak dibenarkan</strong> pada hujung minggu berikut:</p>
         <p><strong>${weekends.map((w) => `${esc(fmtDate(w[0]))} (Sabtu) – ${esc(fmtDate(w[1]))} (Ahad)`).join("<br>")}</strong></p>
         <p>Baki slot: <strong>${Number(data.baki || 0)}</strong>. Kecemasan dan Cuti Semester masih boleh dimohon.</p>
-        <p>Lapor diri di Unit Biosekuriti melalui eSlot pada hari slot.</p>
+        <p>Lapor diri melalui eSlot pada hari slot. Tugas dan tempat lapor dipaparkan dalam eSlot.</p>
         <a href="${ESLOT_URL}" target="_blank" rel="noopener">Buka eSlot →</a>` : "";
     }
 

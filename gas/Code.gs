@@ -9167,10 +9167,11 @@ function getLiLuarReport(payload) {
 // =====================================================================
 // eSLOT — HUKUMAN SLOT (19 Dis 2026)
 // App berasingan (eslot/) yang berkongsi GAS + spreadsheet eOuting.
-// HEP/Admin tetapkan pelatih bermasalah bertugas di reban pada Sabtu/Ahad.
+// HEP/Admin tetapkan pelatih bermasalah bertugas pada Sabtu/Ahad. Tugas setiap pelatih
+// ditentukan oleh HEP (kolum tugas); kosong = bertugas di reban (rekod lama).
 // Pelatih (dalam eSlot, ganti gambar ke grup WhatsApp):
-//   1. Lapor diri di Unit Biosekuriti — selfie + GPS (mesti dalam radius).
-//   2. Gambar bertugas dalam reban (pilih reban 1-10) — gambar + GPS.
+//   1. Lapor diri — selfie + GPS. Reban: di Unit Biosekuriti. Tugas lain: di tempat tugas dalam kawasan ITU.
+//   2. Gambar bertugas (tugas reban: pilih reban 1-10) — gambar + GPS.
 //   3. Gambar habis kerja — gambar + GPS. Status SELESAI.
 // Tiada pengesahan staf diwajibkan. Tidak lapor sebelum tamat waktu lapor =
 // TIDAK_HADIR + slot ganti automatik pada hujung minggu berikutnya.
@@ -9185,7 +9186,7 @@ const HUKUMAN_HEADERS = [
   "masa_lapor", "selfie_lapor_id", "lokasi_lapor", "gps_lapor",
   "masa_bertugas", "selfie_bertugas_id", "lokasi_bertugas", "gps_bertugas",
   "masa_habis", "selfie_habis_id", "lokasi_habis", "gps_habis",
-  "diselesaikan_oleh", "masa_diselesaikan", "catatan", "updated_at"
+  "diselesaikan_oleh", "masa_diselesaikan", "catatan", "updated_at", "tugas"
 ];
 const HUKUMAN_STATUS = {
   scheduled: "DIJADUALKAN",
@@ -9204,6 +9205,10 @@ const HUKUMAN_HABIS_TAMAT = "14:00";  // had hantar gambar bertugas / habis kerj
 const HUKUMAN_BIOSEKURITI_POINT = { lat: 2.3855556, lng: 102.0868333 };
 const HUKUMAN_BIOSEKURITI_RADIUS_M = 150;
 const HUKUMAN_JUMLAH_REBAN = 10;
+const HUKUMAN_TUGAS_REBAN = "Bertugas di reban";
+const HUKUMAN_TUGAS_MAX = 80;
+// Tugas selain reban: lapor di tempat tugas, dalam kawasan ITU (jarak dari Unit Biosekuriti).
+const HUKUMAN_KAWASAN_RADIUS_M = 1000;
 const HUKUMAN_ALLOWED_TYPES = ["KECEMASAN", "CUTI_SEMESTER"];
 const HUKUMAN_MAX_BATCH = 100;
 const HUKUMAN_MAX_DATES = 12;
@@ -9222,6 +9227,14 @@ function hukumanText_(value) {
   return value === undefined || value === null ? "" : String(value).trim();
 }
 
+function hukumanTugas_(value) {
+  return hukumanText_(value).replace(/\s+/g, " ").slice(0, HUKUMAN_TUGAS_MAX).trim() || HUKUMAN_TUGAS_REBAN;
+}
+
+function hukumanIsReban_(tugas) {
+  return normalizeText_(hukumanTugas_(tugas)) === normalizeText_(HUKUMAN_TUGAS_REBAN);
+}
+
 function hukumanRecord_(row) {
   return {
     slot_id: hukumanText_(row.slot_id),
@@ -9236,6 +9249,8 @@ function hukumanRecord_(row) {
     masa_dikenakan: hukumanText_(row.masa_dikenakan),
     ganti_untuk: hukumanText_(row.ganti_untuk),
     slot_ganti_id: hukumanText_(row.slot_ganti_id),
+    tugas: hukumanTugas_(row.tugas),
+    tugas_reban: hukumanIsReban_(row.tugas),
     reban: hukumanText_(row.reban),
     masa_lapor: hukumanText_(row.masa_lapor),
     masa_bertugas: hukumanText_(row.masa_bertugas),
@@ -9258,7 +9273,7 @@ function hukumanRecord_(row) {
 
 // Untuk pengumuman (semua pengguna log masuk): tiada no. matrik / sebab / lokasi.
 function hukumanPublicRecord_(record) {
-  return { nama: record.nama, kelas: record.kelas, tarikh: record.tarikh, status: record.status, reban: record.reban };
+  return { nama: record.nama, kelas: record.kelas, tarikh: record.tarikh, status: record.status, reban: record.reban, tugas: record.tugas };
 }
 
 function hukumanToday_() {
@@ -9374,6 +9389,7 @@ function hukumanCreateGanti_(sheet, records, asal, by, timestamp, today) {
     dikenakan_oleh: by,
     masa_dikenakan: timestamp,
     ganti_untuk: asal.slot_id,
+    tugas: hukumanTugas_(asal.tugas),
     updated_at: timestamp
   };
   appendObjectRow_(sheet, HUKUMAN_HEADERS, record);
@@ -9481,7 +9497,7 @@ function assertNotHukumanSlot_(student, requestType, payload) {
     .filter((r) => hukumanWeekendKeys_(r.tarikh).some((day) => day >= start && day <= end))
     .sort((a, b) => a.tarikh.localeCompare(b.tarikh))[0];
   if (hit) {
-    throw new Error("Anda dikenakan hukuman slot di reban pada " + formatSekatanDate_(hit.tarikh) +
+    throw new Error("Anda dikenakan hukuman slot (" + hit.tugas + ") pada " + formatSekatanDate_(hit.tarikh) +
       ". Outing pada hujung minggu tersebut tidak dibenarkan (kecuali Kecemasan / Cuti Semester). Sila hubungi HEP.");
   }
 }
@@ -9524,6 +9540,7 @@ function getHukumanSlotStatus(payload) {
     waktu: { lapor_mula: HUKUMAN_LAPOR_MULA, lapor_tamat: HUKUMAN_LAPOR_TAMAT, habis_tamat: HUKUMAN_HABIS_TAMAT },
     jumlah_reban: HUKUMAN_JUMLAH_REBAN,
     radius_m: HUKUMAN_BIOSEKURITI_RADIUS_M,
+    radius_kawasan_m: HUKUMAN_KAWASAN_RADIUS_M,
     slot_hari_ini: slotHariIni,
     sejarah: own.slice(0, 60)
   });
@@ -9564,7 +9581,7 @@ function sendHukumanTelegram_(blob, title, record, extraLines) {
   }
 }
 
-// Pelajar: LAPOR (Unit Biosekuriti) / BERTUGAS (dalam reban) / HABIS (habis kerja).
+// Pelajar: LAPOR / BERTUGAS / HABIS (habis kerja). Syarat lokasi & reban ikut tugas slot.
 function hukumanStudentAction(payload) {
   const student = requireLiLuarStudent_(payload);
   const stage = String(payload && payload.tahap || "").trim().toUpperCase();
@@ -9581,19 +9598,8 @@ function hukumanStudentAction(payload) {
     if (hm < HUKUMAN_LAPOR_MULA || hm >= HUKUMAN_LAPOR_TAMAT) {
       throw new Error("Lapor diri hanya dibuka " + HUKUMAN_LAPOR_MULA + " hingga " + HUKUMAN_LAPOR_TAMAT + ".");
     }
-    if (jarak > HUKUMAN_BIOSEKURITI_RADIUS_M) {
-      throw new Error("Anda berada kira-kira " + jarak + " m dari Unit Biosekuriti. Lapor diri hanya dibenarkan dalam " +
-        HUKUMAN_BIOSEKURITI_RADIUS_M + " m.");
-    }
-  } else {
-    if (hm >= HUKUMAN_HABIS_TAMAT) throw new Error("Waktu hukuman slot hari ini sudah tamat (" + HUKUMAN_HABIS_TAMAT + ").");
-    if (stage === "BERTUGAS") {
-      const n = Number(payload.reban);
-      if (!isFinite(n) || n < 1 || n > HUKUMAN_JUMLAH_REBAN || Math.floor(n) !== n) {
-        throw new Error("Sila pilih nombor reban (1-" + HUKUMAN_JUMLAH_REBAN + ").");
-      }
-      reban = String(n);
-    }
+  } else if (hm >= HUKUMAN_HABIS_TAMAT) {
+    throw new Error("Waktu hukuman slot hari ini sudah tamat (" + HUKUMAN_HABIS_TAMAT + ").");
   }
   return withScriptLock_(function () {
     const records = readHukumanRecords_();
@@ -9604,10 +9610,25 @@ function hukumanStudentAction(payload) {
     if (slot.status !== need) {
       const msg = {
         LAPOR: "Anda sudah lapor diri untuk slot hari ini.",
-        BERTUGAS: slot.status === HUKUMAN_STATUS.scheduled ? "Sila lapor diri di Unit Biosekuriti dahulu." : "Gambar bertugas sudah dihantar.",
-        HABIS: slot.status === HUKUMAN_STATUS.done ? "Slot hari ini sudah selesai." : "Sila hantar gambar bertugas dalam reban dahulu."
+        BERTUGAS: slot.status === HUKUMAN_STATUS.scheduled ? "Sila lapor diri dahulu." : "Gambar bertugas sudah dihantar.",
+        HABIS: slot.status === HUKUMAN_STATUS.done ? "Slot hari ini sudah selesai." : "Sila hantar gambar bertugas dahulu."
       }[stage];
       throw new Error(slot.status === HUKUMAN_STATUS.absent ? "Slot hari ini telah ditanda TIDAK HADIR." : msg);
+    }
+    if (stage === "LAPOR") {
+      const had = slot.tugas_reban ? HUKUMAN_BIOSEKURITI_RADIUS_M : HUKUMAN_KAWASAN_RADIUS_M;
+      if (jarak > had) {
+        throw new Error("Anda berada kira-kira " + jarak + " m dari Unit Biosekuriti. " + (slot.tugas_reban
+          ? "Lapor diri hanya dibenarkan dalam " + had + " m."
+          : "Lapor diri hanya dibenarkan di dalam kawasan ITU."));
+      }
+    }
+    if (stage === "BERTUGAS" && slot.tugas_reban) {
+      const n = Number(payload.reban);
+      if (!isFinite(n) || n < 1 || n > HUKUMAN_JUMLAH_REBAN || Math.floor(n) !== n) {
+        throw new Error("Sila pilih nombor reban (1-" + HUKUMAN_JUMLAH_REBAN + ").");
+      }
+      reban = String(n);
     }
     const found = findHukumanRow_(slot.slot_id);
     if (!found) throw new Error("Rekod slot tidak dijumpai.");
@@ -9618,11 +9639,11 @@ function hukumanStudentAction(payload) {
     if (stage === "LAPOR") {
       Object.assign(updates, { status: HUKUMAN_STATUS.reported, masa_lapor: timestamp, selfie_lapor_id: saved.file.getId(),
         lokasi_lapor: lokasi, gps_lapor: gpsInfo });
-      title = "🛡️ eSLOT — LAPOR DIRI DI UNIT BIOSEKURITI";
+      title = slot.tugas_reban ? "🛡️ eSLOT — LAPOR DIRI DI UNIT BIOSEKURITI" : "🛡️ eSLOT — LAPOR DIRI";
     } else if (stage === "BERTUGAS") {
       Object.assign(updates, { status: HUKUMAN_STATUS.working, reban: reban, masa_bertugas: timestamp,
         selfie_bertugas_id: saved.file.getId(), lokasi_bertugas: lokasi, gps_bertugas: gpsInfo });
-      title = "🐔 eSLOT — BERTUGAS DI REBAN " + reban;
+      title = slot.tugas_reban ? "🐔 eSLOT — BERTUGAS DI REBAN " + reban : "🧹 eSLOT — SEDANG BERTUGAS";
     } else {
       Object.assign(updates, { status: HUKUMAN_STATUS.done, masa_habis: timestamp, selfie_habis_id: saved.file.getId(),
         lokasi_habis: lokasi, gps_habis: gpsInfo });
@@ -9632,6 +9653,7 @@ function hukumanStudentAction(payload) {
     appendAuditLog("HUKUMAN_SLOT_" + stage, "", "Student", student.nama || "",
       JSON.stringify({ slot_id: slot.slot_id, reban: reban, lokasi: lokasi, gps: gpsInfo }), "HUKUMAN_SLOT", slot.slot_id);
     const telegramOk = sendHukumanTelegram_(saved.blob, title, slot, [
+      "Tugas: " + safeTelegramCaptionValue_(slot.tugas),
       "Masa: " + safeTelegramCaptionValue_(formatTelegramDateTime_(timestamp)),
       "📍 Lokasi: https://maps.google.com/?q=" + lokasi + " (" + gpsInfo + ")"
     ]);
@@ -9698,6 +9720,13 @@ function createHukumanSlot(payload) {
   });
   const sebab = String(payload.sebab || "").trim().slice(0, 300);
   if (sebab.length < 3) throw new Error("Sebab hukuman wajib diisi.");
+  // Tugas utama untuk semua; tugas_pelatih { student_id: tugas } mengatasi untuk pelatih tertentu.
+  const tugasUtama = hukumanTugas_(payload.tugas);
+  const tugasPelatih = {};
+  const pilihan = payload.tugas_pelatih && typeof payload.tugas_pelatih === "object" ? payload.tugas_pelatih : {};
+  Object.keys(pilihan).forEach((id) => {
+    if (hukumanText_(pilihan[id])) tugasPelatih["id:" + normalizeText_(id)] = hukumanTugas_(pilihan[id]);
+  });
 
   const result = withScriptLock_(function () {
     const sheet = getHukumanSheet_();
@@ -9729,6 +9758,7 @@ function createHukumanSlot(payload) {
           kelas: hukumanText_(student.kelas),
           tarikh: d,
           sebab: sebab,
+          tugas: tugasPelatih["id:" + normalizeText_(id)] || tugasUtama,
           status: HUKUMAN_STATUS.scheduled,
           dikenakan_oleh: staff.role + ": " + staff.name,
           masa_dikenakan: timestamp,
@@ -9748,7 +9778,7 @@ function createHukumanSlot(payload) {
   if (result.created.length) {
     const names = [];
     result.created.forEach((r) => {
-      const label = r.nama + " (" + r.kelas + ")";
+      const label = r.nama + " (" + r.kelas + ") — " + r.tugas;
       if (names.indexOf(label) === -1) names.push(label);
     });
     try {
@@ -9762,7 +9792,7 @@ function createHukumanSlot(payload) {
 }
 
 // Staf: tindakan manual atas satu slot (tidak wajib).
-// SELESAI, TIDAK_HADIR (+ slot ganti auto), BATAL, GANTI — HEP/Admin sahaja.
+// SELESAI, TIDAK_HADIR (+ slot ganti auto), BATAL, GANTI, TUKAR_TUGAS — HEP/Admin sahaja.
 function updateHukumanSlot(payload) {
   const staff = requireHukumanAssigner_(payload); // Warden pantau sahaja
   const slotId = String(payload && payload.slot_id || "").trim();
@@ -9819,13 +9849,24 @@ function updateHukumanSlot(payload) {
       updates.diselesaikan_oleh = by;
       updates.masa_diselesaikan = timestamp;
       updates.catatan = catatan || "Dibatalkan";
+    } else if (tindakan === "TUKAR_TUGAS") {
+      if ([HUKUMAN_STATUS.scheduled, HUKUMAN_STATUS.reported].indexOf(r.status) === -1) {
+        throw new Error("Tugas hanya boleh ditukar sebelum pelatih mula bertugas.");
+      }
+      if (!hukumanText_(payload.tugas)) throw new Error("Sila nyatakan tugas.");
+      updates.tugas = hukumanTugas_(payload.tugas);
     } else {
       throw new Error("Tindakan tidak sah.");
     }
     updateRowByHeaders_(sheet, found.rowNumber, updates);
     appendAuditLog("HUKUMAN_SLOT_" + tindakan, "", staff.role, staff.name,
-      JSON.stringify({ slot_id: slotId, student_id: r.student_id, tarikh: r.tarikh, catatan: catatan, ganti: ganti ? ganti.slot_id : "" }),
+      JSON.stringify({ slot_id: slotId, student_id: r.student_id, tarikh: r.tarikh, catatan: catatan, ganti: ganti ? ganti.slot_id : "",
+        tugas_asal: updates.tugas ? r.tugas : undefined, tugas: updates.tugas }),
       "HUKUMAN_SLOT", slotId);
+    if (tindakan === "TUKAR_TUGAS") {
+      sendHukumanTelegram_(null, "🔄 eSLOT — TUGAS HUKUMAN SLOT DITUKAR", r,
+        ["Tugas baharu: " + safeTelegramCaptionValue_(updates.tugas), "Oleh: " + safeTelegramCaptionValue_(by)]);
+    }
     if (tindakan === "TIDAK_HADIR") {
       sendHukumanTelegram_(null, "❌ eSLOT — TIDAK HADIR HUKUMAN SLOT", r,
         ["Oleh: " + safeTelegramCaptionValue_(by)].concat(ganti ? ["Slot ganti: " + formatSekatanDate_(ganti.tarikh)] : []));
@@ -9835,7 +9876,7 @@ function updateHukumanSlot(payload) {
 }
 
 // Pengumuman eSlot — hanya untuk pengguna yang log masuk (pelajar atau staf).
-// Senarai pelatih hukuman slot hujung minggu semasa/akan datang: nama, kelas, tarikh, status, reban.
+// Senarai pelatih hukuman slot hujung minggu semasa/akan datang: nama, kelas, tarikh, status, tugas, reban.
 function getHukumanPengumuman(payload) {
   if (normalizeText_(payload && payload.role) === "student") requireLiLuarStudent_(payload);
   else validateHukumanStaff_(payload);

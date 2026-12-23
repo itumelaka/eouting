@@ -2,6 +2,15 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v3.0.0: eOuting V3, satu backend sahaja; tugas eSlot ditentukan HEP (cache r41 → r42; GAS Version 30)
+
+- **Nama V3** kini merujuk kepada production semasa (GitHub Pages → GAS → Google Sheets). Eksperimen Worker/D1 yang dahulu dirujuk sebagai "V3" telah **dihentikan**; kodnya kekal dalam `proxy/` sebagai sejarah.
+- Projek GAS lama (Legacy, BETA, Untitled, Staging Photo Adapter QA, STAGING HtmlService) ditutup. Hanya `eOuting ITU Production` kekal.
+- Trigger lima minit `scanReturnOperationalNotifications_` dipindahkan daripada projek Legacy ke Production melalui `installReturnNotificationTrigger()`.
+- **eSlot:** HEP/Admin menentukan tugas hukuman bagi setiap pelatih (`tugas`, `tugas_pelatih`) dan boleh menukarnya (`TUKAR_TUGAS`) sebelum pelatih mula bertugas. Kolum baharu `tugas` ditambah di hujung tab `HUKUMAN_SLOT`; kosong = bertugas di reban. Tugas selain reban: lapor diri dalam 1 km dari Unit Biosekuriti, tiada nombor reban. Warden kekal pantau sahaja.
+- Aliran outing, login dan paparan eOuting tidak berubah. Ujian automatik 1035 PASS / 0 FAIL.
+- NOT VERIFIED: flow eSlot pada fon sebenar, Telegram lewat balik sebenar daripada Production.
+
 ## 2026-12-23 — v2.5.6: makluman di tengah skrin (cache r40 → r41)
 
 - Kotak makluman (berjaya, ralat, versi baharu) dipindahkan ke tengah skrin; sebelum ini di atas pada PC dan di bawah pada fon. CSS sahaja, GAS kekal Version 29.

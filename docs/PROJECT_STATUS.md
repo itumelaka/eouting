@@ -2,6 +2,10 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v3.0.0 — 23 Disember 2026
+
+Production semasa ialah **eOuting V3** (GAS Version 30, cache r42). Seksyen di bawah yang menyebut "V3 Worker/D1", staging atau mirror ialah **sejarah**; eksperimen itu dihentikan dan projek GAS staging ditutup.
+
 ## v2.5.6 — 23 Disember 2026 (milestone)
 
 | Item | Status |

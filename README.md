@@ -2,7 +2,11 @@
 
 eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Institut Teknologi Unggas.
 
-**Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Live pada 23 Disember 2026: frontend **v2.5.6** (cache `2.4.0-r41`), GAS **Version 29**. Awalan `2.4.0` pada nama cache ialah nama lama, bukan version aplikasi.
+**Production: eOuting V3 di atas GAS/Google Sheets. Eksperimen Worker/D1 telah dihentikan.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Live pada 23 Disember 2026: frontend **v3.0.0** (cache `2.4.0-r42`), GAS **Version 30**. Awalan `2.4.0` pada nama cache ialah nama lama, bukan version aplikasi.
+
+## v3.0.0 — 23 Disember 2026
+
+Satu backend sahaja (`eOuting ITU Production`); projek GAS lama dan staging ditutup. eSlot: HEP tentukan tugas hukuman setiap pelatih. Cara guna eOuting kekal sama. Butiran: [Changelog](docs/CHANGELOG.md).
 
 ## Milestone 23 Disember 2026 — v2.5.1 hingga v2.5.6
 
