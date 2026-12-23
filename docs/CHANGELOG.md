@@ -2,7 +2,7 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
-## 2026-12-23 — v2.5.2: Pembetulan flow selepas ujian hujung ke hujung (cache r34 → r36; GAS Version 26)
+## 2026-12-23 — v2.5.2: Pembetulan flow selepas ujian hujung ke hujung (cache r34 → r37; GAS Version 26 → 27)
 
 - Guard: *Batal* pada popup Catatan Masuk kini benar-benar membatalkan; sebelum ini pelajar tetap disahkan masuk.
 - Guard: loading dipaparkan semasa Sahkan Keluar/Masuk dan kad dikemas kini sebaik GAS menjawab.
@@ -10,15 +10,18 @@ Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts
 - Telefon waris: 0 di depan dikekalkan dalam Sheet; rekod lama dipulihkan semasa paparan, Telegram dan pautan panggilan.
 - Masa dirancang keluar yang lebih awal daripada had jenis outing, atau sudah berlalu lebih 15 minit, ditolak (borang + GAS).
 - Kad pelajar memaparkan tarikh keluar, masa dirancang keluar dan jangkaan pulang.
-- Lencana Selesai (pelajar/Warden) dan Kecemasan (Warden): teks kini nampak (`theme.css?v=6`).
+- Lencana Selesai (pelajar/Warden) dan Kecemasan (Warden): teks kini nampak; butang *Muat Semula* pada notis Versi Baru Tersedia juga (`theme.css?v=7`).
 - Telegram: jenis custom (cth Cuti Krismas) kini memaparkan tarikh keluar, tarikh/masa pulang dan waris (GAS Version 27).
-- Ujian: `flow-fixes-v252.test.js`. PASS: Telegram (mohon, batal, masuk) disahkan pengguna 23 Dis. NOT VERIFIED: fon sebenar.
+- Commit: `1370670`, `e7723a9`, `5306332` dan commit dokumentasi/r37 selepasnya.
+- Ujian: `flow-fixes-v252.test.js`; full suite 1006 PASS / 2 known FAIL (sama seperti r31).
+- PASS (live, akaun ujian): mohon, lulus dengan/tanpa kenderaan, sekatan sebelum masa keluar, Sahkan Keluar, Sahkan Masuk, batal oleh pelajar, penolakan 5:00 pagi, telefon waris `0…`; Telegram mohon/batal/masuk disahkan pengguna.
+- NOT VERIFIED: *Batal* catatan masuk, loading Guard dan popup pengesahan Warden selepas pembetulan (ujian kod sahaja); Sahkan Keluar/Masuk Cuti Krismas; mesej Telegram Krismas format baharu; selfie pulang; fon sebenar.
 
 ## 2026-12-23 — Pembetulan borang Cuti Semester (cache r33 → r34)
 
 - Punca: Cuti Semester menggunakan laluan hantar berasingan (`buildSemesterPayloadV160`) yang tidak menghantar `masa_keluar_dirancang`, `permintaan_khas` dan `kenderaan_masuk`. GAS menolak permohonan dengan "Masa dirancang keluar diperlukan." walaupun borang lengkap.
 - Ketiga-tiga medan kini dihantar; semakan tujuan dan no. plat Permintaan Khas turut dijalankan. Tiada perubahan GAS atau Sheets.
-- Ujian: `semester-payload-v252.test.js`. NOT VERIFIED: permohonan Cuti Semester sebenar selepas deploy.
+- Ujian: `semester-payload-v252.test.js`. PASS: permohonan Cuti Semester live selepas deploy (akaun ujian, kemudian pelajar sebenar melalui Telegram, 23 Dis).
 
 ## 2026-12-23 — v2.5.1: Permintaan Khas + pembetulan tarikh/lewat (cache r32 → r33)
 

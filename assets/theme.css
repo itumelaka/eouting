@@ -597,3 +597,5 @@ body #appWorkspace #guard .action-button.in-button:hover{background:#1d3d55 !imp
 /* 23 Dis 2026: lencana Selesai/Kecemasan - teks gelap atas latar gelap (tak nampak) */
 body #appWorkspace .badge.badge-returned:not(.status-pill),body #appWorkspace .badge.badge-returned:not(.status-pill) *{background:#152e40 !important;color:#ceff52 !important;-webkit-text-fill-color:#ceff52 !important}
 body #appWorkspace #warden .badge.badge-emergency{background:#b8323d !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}
+/* 23 Dis 2026: butang Muat Semula pada notis Versi Baru Tersedia (tak nampak) */
+body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#ceff52 !important;border:1px solid #b5e63a !important;color:#152e40 !important;-webkit-text-fill-color:#152e40 !important}

@@ -111,6 +111,8 @@ Status aktif yang menghalang duplicate request ialah `MENUNGGU_KELULUSAN`, `DILU
 
 Kolum 14 Dis 2026: `masa_keluar_dirancang` (HH:mm, wajib jika `OUTING_TYPES.require_departure_time` true); `lokasi_lat`/`lokasi_lng` (6 titik perpuluhan, wajib untuk `LI_KELUAR_ASRAMA` sahaja, tidak dibawa ke public monitoring).
 
+Kolum 23 Dis 2026: `permintaan_khas` (teks, maks 300), `kenderaan_masuk` (`Ya` atau kosong), `permintaan_status` (`MENUNGGU` / `DIBENARKAN` / `TIDAK_DIBENARKAN`). `telefon_waris` ditulis sebagai teks sejak GAS Version 26 supaya 0 di depan kekal; row lama yang tersimpan sebagai nombor tidak diubah, tetapi 0 dipulihkan semasa paparan, Telegram dan pautan panggilan (`restorePhoneLeadingZero_`).
+
 Kolum pembatalan Pelajar:
 
 | Kolum | Nilai / format | Tujuan |

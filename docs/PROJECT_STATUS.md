@@ -2,6 +2,23 @@
 
 Checkpoint dokumentasi: **4 Oktober 2026**. Production kekal GitHub Pages + GAS/Google Sheets; **tiada cutover D1**. Bukti runtime di bawah datang daripada semakan sesi bertarikh, bukan remote check yang dijalankan semula ketika audit dokumentasi. Source pada permulaan audit: main/HEAD dan origin/main `1e46eb3`.
 
+## v2.5.2 — 23 Disember 2026
+
+| Item | Status |
+|---|---|
+| GAS production Version 27 (deployment sedia ada, URL kekal) | PASS — deployed, endpoint menjawab |
+| Frontend v2.5.2 / cache r37 | Dalam `main` |
+| Full suite `node --test tests/*.test.js` | 1006 PASS / 2 known FAIL (1008 jumlah) |
+| Cuti Semester: mohon → lulus + kenderaan → keluar → masuk (akaun ujian, live) | PASS |
+| Cuti Krismas: mohon → lulus tanpa kenderaan; keluar sebelum 5:00 petang ditolak (live) | PASS |
+| Batal oleh pelajar; masa 5:00 pagi ditolak; telefon waris kekal 0 (live) | PASS |
+| Telegram mohon, batal dan masuk | PASS — disahkan pengguna |
+| *Batal* catatan masuk, loading Guard, popup pengesahan Warden selepas pembetulan | NOT VERIFIED live — ujian kod sahaja |
+| Cuti Krismas keluar/masuk selepas 5:00 petang; Telegram Krismas format baharu | NOT VERIFIED |
+| Selfie pulang; fon sebenar | NOT VERIFIED |
+
+Tetapan Cuti Krismas ketika semakan: keluar hari Rabu sahaja, mulai 17:00, *Tarikh balik* wajib. Cuti Semester tiada had hari/masa keluar. HEP/Admin menentukan tetapan ini dalam Tetapan Outing. Butiran: [Changelog](CHANGELOG.md).
+
 ## Frontend LI Luar r31 — 18 Disember 2026
 
 Release source: [adfa0ceff5efa70db6c813e4f196ea8d34323d00](https://github.com/itumelaka/eouting/commit/adfa0ceff5efa70db6c813e4f196ea8d34323d00), base `110a7b0`; frontend sahaja.

@@ -40,7 +40,9 @@ Checkpoint **4 Oktober 2026**. Production GAS/Sheets kekal; V3 belum cutover. [P
 
 Item berikut kekal terbuka mengikut skop asal HEAD; ia bukan bukti kegagalan atau arahan mengulang smoke QA yang sudah verified. Jika flow berkaitan masuk skop release/cutover, masukkan acceptance evidence yang sesuai dalam gate QA sebelum menutupnya.
 
-- [ ] Verify approval Cuti Semester dan flow Guard dalam operasi sebenar.
+- [x] Approval Cuti Semester dan flow Guard — PASS live dengan akaun ujian, 23 Dis 2026 (v2.5.2).
+- [ ] Verify live v2.5.2: *Batal* catatan masuk, loading Guard dan popup pengesahan Warden.
+- [ ] Verify Cuti Krismas keluar/masuk selepas masa dibenarkan, dan mesej Telegram Krismas format baharu.
 - [ ] Verify Public Monitoring ketika rekod Cuti Semester/Pulang Bermalam aktif.
 - [ ] Verify CSV reports selepas lebih banyak rekod Cuti Semester tersedia.
 

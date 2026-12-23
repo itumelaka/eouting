@@ -4,9 +4,13 @@ eOuting ITU merekod, meluluskan dan memantau pergerakan keluar masuk pelajar Ins
 
 **Production kekal GAS/Google Sheets; V3 Worker/D1 masih staging, tiada cutover.** Frontend aktif ialah [GitHub Pages eOuting](https://itumelaka.github.io/eouting/) daripada [itumelaka/eouting](https://github.com/itumelaka/eouting). Frontend eoutingV2 telah retired. Version/frontend metadata ialah v2.4.0; rekod rollout GAS Version 57/r21 pada 27 Ogos ialah sejarah, bukan semakan deployment baharu.
 
+## v2.5.2 — 23 Disember 2026
+
+GAS production **Version 27**, cache r37. Pembetulan selepas ujian hujung ke hujung: borang **Cuti Semester** boleh dihantar semula, *Batal* pada catatan masuk Guard, loading Guard, pengesahan sebelum Warden lulus/tolak, angka 0 telefon waris, semakan masa dirancang keluar (AM/PM), tarikh pada kad pelajar dan Telegram Cuti Krismas, serta teks yang tidak nampak. Butiran dan NOT VERIFIED: [Changelog](docs/CHANGELOG.md) / [Project Status](docs/PROJECT_STATUS.md).
+
 ## v2.5.1 — 23 Disember 2026
 
-**Permintaan Khas** dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard, serta pembetulan tarikh/kiraan lewat. Cache r33. Status deploy GAS dan had verification: [Changelog](docs/CHANGELOG.md).
+**Permintaan Khas** dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard, serta pembetulan tarikh/kiraan lewat. Cache r33, GAS **Version 25**. Butiran: [Changelog](docs/CHANGELOG.md).
 
 ## eSlot — 19 Disember 2026
 

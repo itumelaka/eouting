@@ -506,6 +506,8 @@ Identity/editor memuatkan thumbnail melalui batch authenticated dan editor sendi
 
 Semasa flag `false`, semua jenis legacy kekal memerlukan bukti selepas Guard mengesahkan masuk. Dalam config-driven mode, `require_selfie` disnapshot pada submission; `false` memaparkan `Bukti Selfie Tidak Diperlukan`, manakala `true` memaparkan action `Bukti Selfie Belum Dihantar`. Selepas berjaya, action upload hilang dan dashboard menunjukkan `Bukti Selfie Dihantar` bersama `Masa Bukti`.
 
+Masa dirancang keluar (jenis dengan *Masa keluar* ditanda) ditolak oleh borang dan GAS jika lebih awal daripada *Masa Keluar Paling Awal*, atau sudah berlalu lebih 15 minit pada tarikh keluar. Cuti Semester mempunyai laluan hantar sendiri (`submitSemesterRequestV160` / `buildSemesterPayloadV160`): medan borang baharu mesti ditambah di situ juga, bukan dalam `buildStudentRequestPayloadV220` sahaja.
+
 ## Warden / HEP
 
 Warden dan HEP berkongsi role operasi backend `warden`. Selepas authentication terhadap row WARDENS sedia ada, backend memperoleh role staff daripada `warden_id`: `HEP-*` → HEP, `W-*` → WARDEN dan ID legacy/tidak dikenali → WARDEN. Frontend menyimpan `staffRole` untuk paparan tetapi tidak menjadi sumber kepercayaan. Approval tetap menulis lifecycle `DILULUSKAN_WARDEN` dan nama sedia ada dalam `warden_approve_by`; paparan sejarah serta Telegram menyelesaikan label aktor daripada WARDENS. Login menggunakan nama + PIN dan flow remember-device sedia ada kekal berfungsi.
@@ -517,6 +519,8 @@ Warden boleh:
 - approve/reject dengan in-flight lock/loading yang menolak duplicate click;
 - salin senarai nama dengan emoji status.
 - melihat `📞 Hubungi Penjaga` secara on-demand bagi record Phase 6 yang backend tandakan eligible; broad list tidak membawa raw contact.
+
+Sejak v2.5.2, setiap Luluskan/Tolak meminta pengesahan yang memaparkan nama pelajar dan, jika ada Permintaan Khas, keputusan kenderaan/permintaan. *Batal* tidak menghantar apa-apa.
 
 Rekod `DIBATALKAN_PELAJAR` tidak berada dalam pending approval atau approved/actionable queue Warden. Jika muncul dalam sejarah authenticated, label dan sebab pembatalan boleh dipaparkan.
 
@@ -550,7 +554,9 @@ Quick filter Guard:
 
 Filter digunakan pada kedua-dua seksyen. Empty-state berubah mengikut filter dan seksyen. `Kecemasan` tidak dianggap Outing Harian.
 
-`confirmIn` kekal tanggungjawab Guard dan masih menerima catatan masuk optional. Guard tidak mengambil atau upload selfie; bukti dihantar oleh Pelajar selepas status menjadi `SELESAI`.
+Sejak v2.5.2, loading dipaparkan di tengah skrin semasa Sahkan Keluar/Masuk dan kad dikemas kini daripada jawapan GAS sebelum senarai dimuat semula.
+
+`confirmIn` kekal tanggungjawab Guard dan masih menerima catatan masuk optional. *Teruskan* tanpa catatan mengesahkan masuk; *Batal* pada popup catatan membatalkan tindakan. Guard tidak mengambil atau upload selfie; bukti dihantar oleh Pelajar selepas status menjadi `SELESAI`.
 
 Sebelum `confirmOut`, backend menyemak tarikh keluar approved/requested, configured departure day dan earliest departure time. Tarikh masa hadapan, hari tidak dibenarkan dan masa terlalu awal ditolak. Policy failure dipaparkan dalam Malay operational wording yang selamat, manakala unrelated/network/internal failure kekal generic tanpa stack detail. Contoh production: request 14 Ogos 2026 tidak boleh disahkan keluar pada 10 Ogos 2026.
 
