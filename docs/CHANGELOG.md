@@ -11,7 +11,8 @@ Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts
 - Masa dirancang keluar yang lebih awal daripada had jenis outing, atau sudah berlalu lebih 15 minit, ditolak (borang + GAS).
 - Kad pelajar memaparkan tarikh keluar, masa dirancang keluar dan jangkaan pulang.
 - Lencana Selesai (pelajar/Warden) dan Kecemasan (Warden): teks kini nampak (`theme.css?v=6`).
-- Ujian: `flow-fixes-v252.test.js`. NOT VERIFIED: Telegram, fon sebenar.
+- Telegram: jenis custom (cth Cuti Krismas) kini memaparkan tarikh keluar, tarikh/masa pulang dan waris (GAS Version 27).
+- Ujian: `flow-fixes-v252.test.js`. PASS: Telegram (mohon, batal, masuk) disahkan pengguna 23 Dis. NOT VERIFIED: fon sebenar.
 
 ## 2026-12-23 — Pembetulan borang Cuti Semester (cache r33 → r34)
 

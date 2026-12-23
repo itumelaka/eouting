@@ -5454,6 +5454,25 @@ function buildTelegramStudentCancellationMessage_(record, previousStatus) {
   ].join("\n");
 }
 
+// Jenis selain blok khas dalam buildTelegramStatusMessage_ (cth CUTI_KRISMAS): papar tarikh dan waris jika diisi.
+function telegramCustomTypeTimingLines_(record) {
+  const handled = [REQUEST_TYPE.emergency, REQUEST_TYPE.weekend, REQUEST_TYPE.overnight, REQUEST_TYPE.semester];
+  if (!record || handled.indexOf(record.jenis_permohonan) !== -1) return [];
+  const lines = [];
+  if (hasCellValue_(record.tarikh_balik)) {
+    lines.push("Tarikh Keluar: " + formatTelegramDate_(record.tarikh));
+    lines.push("Tarikh Pulang Ke Asrama: " + formatTelegramDate_(record.tarikh_balik));
+    if (hasCellValue_(record.masa_balik_dijangka)) {
+      lines.push("Masa Dijangka Pulang Ke Asrama: " + formatTelegramTime_(record.masa_balik_dijangka));
+    }
+  }
+  if (hasCellValue_(record.telefon_waris)) {
+    lines.push("Telefon Waris: " + restorePhoneLeadingZero_(record.telefon_waris));
+    lines.push("Hubungan Waris: " + (record.hubungan_waris || "-"));
+  }
+  return lines;
+}
+
 function buildTelegramStatusMessage_(title, record) {
   const lines = [
     title,
@@ -5505,6 +5524,8 @@ function buildTelegramStatusMessage_(title, record) {
     lines.push("Telefon Waris: " + (restorePhoneLeadingZero_(record.telefon_waris) || "-"));
     lines.push("Hubungan Waris: " + (record.hubungan_waris || "-"));
   }
+
+  telegramCustomTypeTimingLines_(record).forEach((line) => lines.push(line));
 
   if (record.warden_approve_by) {
     lines.push(wardenApprovalActorLabel_(record) + ": " + record.warden_approve_by);

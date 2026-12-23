@@ -76,3 +76,16 @@ test("Masa keluar tersilap AM/PM ditolak", () => {
   assert.equal(c.plannedDepartureProblemV252({ require_departure_time: true, earliest_departure_time: "17:00" }, now), "");
   assert.equal(c.plannedDepartureProblemV252({ require_departure_time: false }, now), "");
 });
+test("Telegram Cuti Krismas memaparkan tarikh dan waris; Cuti Semester tidak berganda", () => {
+  const c = vm.createContext({
+    REQUEST_TYPE: { emergency: "KECEMASAN", weekend: "W", overnight: "O", semester: "CUTI_SEMESTER" },
+    hasCellValue_: (v) => v !== undefined && v !== null && String(v).trim() !== "",
+    formatTelegramDate_: (v) => v, formatTelegramTime_: (v) => v
+  });
+  vm.runInContext([fn(gas, "restorePhoneLeadingZero_"), fn(gas, "telegramCustomTypeTimingLines_")].join("\n"), c);
+  const record = { jenis_permohonan: "CUTI_KRISMAS", tarikh: "23/12/2026", tarikh_balik: "27/12/2026", masa_balik_dijangka: "22:00", telefon_waris: 123456789, hubungan_waris: "Ibu" };
+  const text = c.telegramCustomTypeTimingLines_(record).join("\n");
+  assert.match(text, /Tarikh Keluar: 23\/12\/2026\nTarikh Pulang Ke Asrama: 27\/12\/2026\n.*22:00\nTelefon Waris: 0123456789\nHubungan Waris: Ibu/);
+  assert.equal(c.telegramCustomTypeTimingLines_({ ...record, jenis_permohonan: "CUTI_SEMESTER" }).length, 0);
+  assert.equal(c.telegramCustomTypeTimingLines_({ jenis_permohonan: "OUTING_BIASA", tarikh: "x" }).length, 0);
+});
