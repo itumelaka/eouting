@@ -1,5 +1,5 @@
 {
-  "version": "2.5.5",
+  "version": "2.5.6",
   "releasedAt": "2026-12-23",
-  "notes": "Grab tunggu di luar gate utama; pelajar boleh isi no. plat selepas diluluskan, termasuk selepas keluar."
+  "notes": "Semua makluman kini dipaparkan di tengah skrin."
 }

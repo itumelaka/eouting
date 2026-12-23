@@ -2,6 +2,10 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
+## 2026-12-23 — v2.5.6: makluman di tengah skrin (cache r40 → r41)
+
+- Kotak makluman (berjaya, ralat, versi baharu) dipindahkan ke tengah skrin; sebelum ini di atas pada PC dan di bawah pada fon. CSS sahaja, GAS kekal Version 29.
+
 ## 2026-12-23 — v2.5.5: Grab tunggu di luar gate utama; plat boleh diisi selepas keluar (cache r39 → r40; GAS Version 29)
 
 - Pembetulan peraturan v2.5.4: Grab / e-hailing **tidak masuk kawasan ITU**. Pilihan *Kenderaan perlu masuk* disembunyikan untuk Grab, GAS sentiasa mengosongkan `kenderaan_masuk` untuk Grab, dan Grab tidak muncul dalam *Kenderaan Dibenarkan Masuk Hari Ini*.

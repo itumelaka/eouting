@@ -625,3 +625,6 @@ body .toast-card .toast-action,body .toast-card .toast-action:hover{background:#
 #guard .ride-plate-info{display:grid;gap:4px;margin:12px 0;padding:12px 14px;border:1px solid #b9c9d3;border-left:6px solid #152e40;border-radius:12px;background:#f7fafc;color:#152e40}
 #guard .ride-plate-info strong{font-size:1.15rem;overflow-wrap:anywhere;color:#152e40}
 #guard .ride-plate-info-missing{border-color:#d9a520;background:#fff9e8}
+/* Semua makluman di tengah skrin (PC dan fon). Ruang kosong di sekeliling masih boleh ditekan. */
+body .toast-host{inset:0;align-content:center;z-index:2000}
+body .toast-card{box-shadow:0 24px 60px rgba(21,46,64,.38)}
