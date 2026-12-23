@@ -593,3 +593,7 @@ body #appWorkspace #guard .action-button.in-button:hover{background:#1d3d55 !imp
 .record-card .special-request-denied{border-color:#a3262f;background:#fbe9ea;color:#8a1d26}
 .record-card .special-request-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .record-card .special-request-actions .approve-button:first-child{grid-column:1/-1}
+
+/* 23 Dis 2026: lencana Selesai/Kecemasan - teks gelap atas latar gelap (tak nampak) */
+body #appWorkspace .badge.badge-returned:not(.status-pill),body #appWorkspace .badge.badge-returned:not(.status-pill) *{background:#152e40 !important;color:#ceff52 !important;-webkit-text-fill-color:#ceff52 !important}
+body #appWorkspace #warden .badge.badge-emergency{background:#b8323d !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important}

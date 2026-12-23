@@ -2,7 +2,7 @@
 
 Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts, branch dan hasil suite; bukan pengesahan runtime semasa. [Project Status](PROJECT_STATUS.md) memegang status 4 Oktober; release lama tidak perlu diulang sebagai migration/QA aktif.
 
-## 2026-12-23 — v2.5.2: Pembetulan flow selepas ujian hujung ke hujung (cache r34 → r35)
+## 2026-12-23 — v2.5.2: Pembetulan flow selepas ujian hujung ke hujung (cache r34 → r36; GAS Version 26)
 
 - Guard: *Batal* pada popup Catatan Masuk kini benar-benar membatalkan; sebelum ini pelajar tetap disahkan masuk.
 - Guard: loading dipaparkan semasa Sahkan Keluar/Masuk dan kad dikemas kini sebaik GAS menjawab.
@@ -10,6 +10,7 @@ Setiap entri ialah checkpoint **pada tarikh tersebut**, termasuk version, counts
 - Telefon waris: 0 di depan dikekalkan dalam Sheet; rekod lama dipulihkan semasa paparan, Telegram dan pautan panggilan.
 - Masa dirancang keluar yang lebih awal daripada had jenis outing, atau sudah berlalu lebih 15 minit, ditolak (borang + GAS).
 - Kad pelajar memaparkan tarikh keluar, masa dirancang keluar dan jangkaan pulang.
+- Lencana Selesai (pelajar/Warden) dan Kecemasan (Warden): teks kini nampak (`theme.css?v=6`).
 - Ujian: `flow-fixes-v252.test.js`. NOT VERIFIED: Telegram, fon sebenar.
 
 ## 2026-12-23 — Pembetulan borang Cuti Semester (cache r33 → r34)
