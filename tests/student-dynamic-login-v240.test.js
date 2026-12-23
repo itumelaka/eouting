@@ -186,7 +186,7 @@ test("remember-device schema and restored canonical Student session remain compa
 test("version.json stays stable while the new UI phase advances runtime cache references", () => {
   const version = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
   const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.equal(version.version, "2.5.1");
-  assert.match(html, /2\.4\.0-r34/);
-  assert.match(worker, /eouting-cache-v2\.4\.0-r34/);
+  assert.equal(version.version, "2.5.2");
+  assert.match(html, /2\.4\.0-r35/);
+  assert.match(worker, /eouting-cache-v2\.4\.0-r35/);
 });

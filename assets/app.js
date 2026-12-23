@@ -1,4 +1,4 @@
-const APP_VERSION = "2.5.1";
+const APP_VERSION = "2.5.2";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPkL1HvQG0XnEyjwfXdtZ05luKIsrkKKjmvO9miH5TLS3NwWywxRIYNZqnPBNkH7LGDg/exec";
 // Staging only: set an approved HTTPS Worker /api/gas URL for localhost testing.
 // Production always retains GAS_WEB_APP_URL; Worker URL is used only for localhost staging.
@@ -7097,6 +7097,7 @@ function studentStatusCard(record) {
         <strong>Lokasi:</strong> ${escapeHtml(record.location || record.lokasi || "-")}<br>
         <strong>Kenderaan:</strong> ${escapeHtml(record.jenis_kenderaan || "-")}
         ${vehicleDetail}
+        ${typeof studentTimingDetailHtmlV252 === "function" ? studentTimingDetailHtmlV252(record) : ""}
         ${emergencyDetail}
         ${wardenDetail}
         ${approvalTime}
@@ -8491,7 +8492,7 @@ function guardianContactPanelHtml(contact) {
     <dl class="guardian-contact-details">
       <div><dt>Nama Penjaga</dt><dd>${escapeHtml(contact.guardian_name || "Tidak direkodkan")}</dd></div>
       <div><dt>Hubungan</dt><dd>${escapeHtml(contact.guardian_relation || "Tidak direkodkan")}</dd></div>
-      <div><dt>No. Telefon</dt><dd>${escapeHtml(contact.guardian_phone || "-")}</dd></div>
+      <div><dt>No. Telefon</dt><dd>${escapeHtml(guardianPhoneTextV252(contact.guardian_phone) || "-")}</dd></div>
     </dl>
     <a class="action-button guardian-call-link" href="${escapeHtml(contact.call_uri)}">📞 Telefon Sekarang</a>
   `;
@@ -9095,6 +9096,48 @@ function clearOperationalActionLoading(state) {
   }
 }
 
+// Senarai boleh dilukis semula semasa popup terbuka; cari semula butang yang sama.
+function liveActionButtonV252(button) {
+  if (!button || button.isConnected !== false || !button.dataset) return button;
+  const same = Array.from(document.querySelectorAll("button")).find((item) => (
+    Object.keys(button.dataset).length > 0
+    && Object.keys(button.dataset).every((key) => item.dataset[key] === button.dataset[key])
+  ));
+  return same || button;
+}
+
+function wardenDecisionMessageV252(id, isApproval, specialDecision) {
+  const record = outingRecords.find((item) => getRecordId(item) === id) || {};
+  const lines = [
+    isApproval ? "LULUSKAN PERMOHONAN" : "TOLAK PERMOHONAN",
+    "",
+    `Pelajar: ${record.studentName || record.nama || "-"} (${record.className || record.kelas || "-"})`
+  ];
+  if (isApproval && specialDecision !== undefined) {
+    const vehicle = String(record.kenderaan_masuk || "").trim().toLowerCase() === "ya";
+    lines.push(`${vehicle ? "Kenderaan masuk ITU" : "Permintaan khas"}: ${specialDecision ? "DIBENARKAN" : "TIDAK DIBENARKAN"}`);
+  }
+  lines.push("", "Teruskan?");
+  return lines.join("\n");
+}
+
+function setGuardProgressV252(text) {
+  const loader = typeof window !== "undefined" ? window.ituLoading : null;
+  if (!loader) return;
+  if (text) loader.show(text, "Sila tunggu sebentar.");
+  else loader.hide();
+}
+
+function applyGuardRecordV252(id, savedRecord) {
+  if (!savedRecord || typeof savedRecord !== "object" || !savedRecord.request_id) return;
+  const previous = findRecordById(id) || {};
+  updateLocalRecord(id, () => ({
+    ...mapLiveRecord(savedRecord),
+    has_profile_photo: previous.has_profile_photo,
+    photo_updated_at: previous.photo_updated_at
+  }));
+}
+
 async function updateStatus(id, status, button) {
   if (!currentSession || currentSession.role !== "warden") {
     return;
@@ -9107,6 +9150,11 @@ async function updateStatus(id, status, button) {
   const isApproval = status === STATUS.approved;
   const specialValue = button && button.dataset ? button.dataset.special : undefined;
   const specialDecision = specialValue === "1" ? true : (specialValue === "0" ? false : undefined);
+  if (typeof confirmDialogV247 === "function") {
+    if (!await confirmDialogV247(wardenDecisionMessageV252(id, isApproval, specialDecision))) return;
+    if (wardenActionLocks[id]) return;
+    button = liveActionButtonV252(button);
+  }
   wardenActionLocks[id] = isApproval ? "approve" : "reject";
   const loadingState = setOperationalActionLoading(
     button,
@@ -9240,17 +9288,20 @@ async function confirmOut(id, button) {
 
   const now = new Date();
   setGuardActionPending(id, "out");
-  const loadingState = setOperationalActionLoading(button, "Mengesahkan keluar...");
+  const loadingState = setOperationalActionLoading(typeof liveActionButtonV252 === "function" ? liveActionButtonV252(button) : button, "Mengesahkan keluar...");
+  if (typeof setGuardProgressV252 === "function") setGuardProgressV252("Mengesahkan keluar...");
 
   try {
     if (isLiveMode) {
-      await apiPost("confirmOut", {
+      const savedRecord = await apiPost("confirmOut", {
         request_id: id,
         nama_guard: currentSession.user.name,
         pin: currentSession.user.pin || ""
       });
-      await loadTodayRecords();
+      if (typeof applyGuardRecordV252 === "function") applyGuardRecordV252(id, savedRecord);
+      if (typeof setGuardProgressV252 === "function") setGuardProgressV252("");
       showSuccess("Pelajar telah disahkan keluar.", "Sahkan Keluar");
+      await loadTodayRecords();
       return;
     }
 
@@ -9267,6 +9318,7 @@ async function confirmOut(id, button) {
     showModeNotice(`Live API error: ${error.message}`);
     showError(getSafeGuardPolicyMessageV220(error) || "Gagal disimpan. Sila tekan Cuba Lagi.", "Tindakan Gagal");
   } finally {
+    if (typeof setGuardProgressV252 === "function") setGuardProgressV252("");
     clearOperationalActionLoading(loadingState);
     clearGuardActionPending(id);
   }
@@ -9308,24 +9360,29 @@ async function confirmIn(id, button) {
     return;
   }
 
-  const guardReturnNote = (await promptDialogV247("CATATAN MASUK\nCatatan untuk pengesahan MASUK (pilihan)", "", { okText: "Teruskan" })) || "";
+  const guardReturnInput = await promptDialogV247("CATATAN MASUK\nCatatan untuk pengesahan MASUK (pilihan)", "", { okText: "Teruskan" });
+  if (guardReturnInput === null) return; // Batal = jangan sahkan masuk.
+  const guardReturnNote = guardReturnInput || "";
   if (isGuardActionPending(id)) {
     return;
   }
   const now = new Date();
   setGuardActionPending(id, "in");
-  const loadingState = setOperationalActionLoading(button, "Mengesahkan masuk...");
+  const loadingState = setOperationalActionLoading(typeof liveActionButtonV252 === "function" ? liveActionButtonV252(button) : button, "Mengesahkan masuk...");
+  if (typeof setGuardProgressV252 === "function") setGuardProgressV252("Mengesahkan masuk...");
 
   try {
     if (isLiveMode) {
-      await apiPost("confirmIn", {
+      const savedRecord = await apiPost("confirmIn", {
         request_id: id,
         nama_guard: currentSession.user.name,
         pin: currentSession.user.pin || "",
         catatan: guardReturnNote.trim()
       });
-      await loadTodayRecords();
+      if (typeof applyGuardRecordV252 === "function") applyGuardRecordV252(id, savedRecord);
+      if (typeof setGuardProgressV252 === "function") setGuardProgressV252("");
       showSuccess("Pelajar telah disahkan masuk.", "Sahkan Masuk");
+      await loadTodayRecords();
       return;
     }
 
@@ -9345,6 +9402,7 @@ async function confirmIn(id, button) {
     showModeNotice(`Live API error: ${error.message}`);
     showError("Gagal disimpan. Sila tekan Cuba Lagi.", "Tindakan Gagal");
   } finally {
+    if (typeof setGuardProgressV252 === "function") setGuardProgressV252("");
     clearOperationalActionLoading(loadingState);
     clearGuardActionPending(id);
   }
@@ -9828,6 +9886,22 @@ function locationPinLinkHtmlV249(record) {
 }
 
 // Masa dirancang keluar (jika pelajar isi) dan masa dijangka pulang untuk jenis bukan bermalam/semester.
+// Sheet lama menyimpan telefon sebagai nombor, jadi 0 di depan hilang.
+function guardianPhoneTextV252(value) {
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  return /^(?!1[38]00)[13-9]\d{7,9}$/.test(text) ? `0${text}` : text;
+}
+
+function studentTimingDetailHtmlV252(record) {
+  const lines = [];
+  if (record.tarikh) lines.push(`<strong>Tarikh Keluar:</strong> ${escapeHtml(formatDisplayDate(record.tarikh))}`);
+  const planned = normalizeTimeOnlyValue(record.masa_keluar_dirancang);
+  if (planned) lines.push(`<strong>Masa Dirancang Keluar:</strong> ${escapeHtml(formatExpectedReturnTime(planned))}`);
+  const expected = expectedReturnDisplay(record);
+  if (expected && expected !== "-") lines.push(`<strong>Dijangka Pulang:</strong> ${escapeHtml(expected)}`);
+  return lines.length ? `<br>${lines.join("<br>")}` : "";
+}
+
 function plannedTimingDetailHtmlV241(record) {
   if (!record) return "";
   const lines = [];
@@ -11197,7 +11271,7 @@ recordCard = function recordCardWithSemesterSupport(record, mode) {
       <span>Tarikh Pulang Ke Asrama: ${escapeHtml(formatDisplayDateV160(record.tarikh_balik))}</span>
       <span>Masa Dijangka Pulang Ke Asrama: ${escapeHtml(formatDisplayTimeV165(record.masa_balik_dijangka))}</span>
       <span>Pulang ke asrama dijangka: ${escapeHtml(formatExpectedReturnV160(record))}</span>
-      ${record.telefon_waris ? `<span>Hubungi Waris: ${escapeHtml(record.telefon_waris)}</span>` : ""}
+      ${record.telefon_waris ? `<span>Hubungi Waris: ${escapeHtml(guardianPhoneTextV252(record.telefon_waris))}</span>` : ""}
       ${isHostelReturnLateV160(record) ? '<span class="status-badge rejected">Lewat Pulang Ke Asrama</span>' : ""}
     </div>
   `;
@@ -11745,8 +11819,28 @@ function isStudentOutingTypeConfigReadyV200(config) {
   return true;
 }
 
+// Elak tersilap AM/PM: masa keluar tidak boleh sebelum had jenis outing atau sudah berlalu hari ini.
+function plannedDepartureProblemV252(config, now) {
+  if (!config || config.require_departure_time !== true || !els.plannedDepartureTimeInput) return "";
+  const planned = String(els.plannedDepartureTimeInput.value || "").trim();
+  if (!/^\d{2}:\d{2}$/.test(planned)) return "";
+  const earliest = String(config.earliest_departure_time || "").trim();
+  if (earliest && planned < earliest) {
+    return `Masa dirancang keluar paling awal ialah ${formatExpectedReturnTime(earliest)}. Semak pilihan AM/PM.`;
+  }
+  const leaveDate = els.leaveDateInput && !els.leaveDateInput.disabled ? els.leaveDateInput.value : "";
+  const current = now || new Date();
+  const target = new Date(`${leaveDate}T${planned}:00+08:00`);
+  if (leaveDate && target.getTime() < current.getTime() - 15 * 60 * 1000) {
+    return "Masa dirancang keluar telah berlalu. Semak pilihan AM/PM.";
+  }
+  return "";
+}
+
 function validateStudentOutingTypeConfigV200(config) {
-  if (isStudentOutingTypeConfigReadyV200(config)) return "";
+  if (isStudentOutingTypeConfigReadyV200(config)) {
+    return typeof plannedDepartureProblemV252 === "function" ? plannedDepartureProblemV252(config) : "";
+  }
   return "Sila lengkapkan semua maklumat wajib untuk jenis outing yang dipilih.";
 }
 

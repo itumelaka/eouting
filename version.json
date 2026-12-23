@@ -1,5 +1,5 @@
 {
-  "version": "2.5.1",
+  "version": "2.5.2",
   "releasedAt": "2026-12-23",
-  "notes": "Permintaan Khas dalam borang (termasuk kenderaan masuk ITU) dengan keputusan Warden dan paparan Guard; pembetulan tarikh dan kiraan lewat untuk cuti berbilang hari."
+  "notes": "Pembetulan borang Cuti Semester, pengesahan sebelum Warden lulus/tolak, Batal pada catatan masuk, semakan masa keluar dan nombor telefon waris."
 }

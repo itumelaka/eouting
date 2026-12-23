@@ -2455,6 +2455,16 @@ function validateConfigDrivenSubmissionV200_(payload, config, now) {
     "Masa dirancang keluar",
     config.require_departure_time
   );
+  if (submission.masa_keluar_dirancang) {
+    const earliestDeparture = String(config.earliest_departure_time || "").trim();
+    if (earliestDeparture && submission.masa_keluar_dirancang < earliestDeparture) {
+      throw new Error("Masa dirancang keluar paling awal ialah " + formatOperationalTimeMalayV220_(earliestDeparture) + ".");
+    }
+    const plannedAt = new Date(effectiveLeaveDateKey + "T" + submission.masa_keluar_dirancang + ":00+08:00");
+    if (config.require_departure_time && leaveDateKey && plannedAt.getTime() < now.getTime() - 15 * 60 * 1000) {
+      throw new Error("Masa dirancang keluar telah berlalu. Semak pilihan AM/PM.");
+    }
+  }
   normalizeLocationPinV248_(submission, config.type_code);
 
   requireSubmissionTextV200_(submission, ["telefon_waris"], "Telefon waris", config.require_guardian_phone);
@@ -2733,7 +2743,7 @@ const record = withScriptLock_(function () {
     jenis_kenderaan: payload.jenis_kenderaan || payload.vehicle_type || "",
     butiran_kenderaan: payload.butiran_kenderaan || payload.vehicle_detail || "",
     sebab_kecemasan: payload.sebab_kecemasan || "",
-    telefon_waris: String(payload.telefon_waris || ""),
+    telefon_waris: guardianPhoneCellValue_(payload.telefon_waris),
     hubungan_waris: payload.hubungan_waris || "",
     catatan_kecemasan: payload.catatan_kecemasan || "",
     masa_mohon: now_(),
@@ -4580,8 +4590,20 @@ function getGuardianContactAuditContext_(record, urgency) {
     : "CRITICAL_RETURN";
 }
 
+// Rekod lama disimpan sebagai nombor, jadi 0 di depan telah hilang.
+function restorePhoneLeadingZero_(value) {
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  return /^(?!1[38]00)[13-9]\d{7,9}$/.test(text) ? "0" + text : text;
+}
+
+// Apostrof menjadikan sel teks, supaya Sheets tidak membuang 0 di depan.
+function guardianPhoneCellValue_(value) {
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  return /^0\d+$/.test(text) ? "'" + text : text;
+}
+
 function normalizeGuardianPhoneForTel_(value) {
-  const source = String(value === undefined || value === null ? "" : value).trim();
+  const source = restorePhoneLeadingZero_(value);
   if (!source || !/^[+\d\s().-]+$/.test(source)) return "";
   const plusMatches = source.match(/\+/g) || [];
   if (plusMatches.length > 1 || (plusMatches.length === 1 && source.charAt(0) !== "+")) return "";
@@ -4621,7 +4643,7 @@ function getGuardianContact(payload) {
     available: true,
     guardian_name: "",
     guardian_relation: String(record.hubungan_waris || "").trim(),
-    guardian_phone: String(record.telefon_waris || "").trim(),
+    guardian_phone: restorePhoneLeadingZero_(record.telefon_waris),
     call_uri: "tel:" + dialablePhone
   };
 }
@@ -5464,7 +5486,7 @@ function buildTelegramStatusMessage_(title, record) {
 
   if (record.jenis_permohonan === REQUEST_TYPE.emergency) {
     lines.push("Sebab Kecemasan: " + (record.sebab_kecemasan || "-"));
-    lines.push("Telefon Waris: " + (record.telefon_waris || "-"));
+    lines.push("Telefon Waris: " + (restorePhoneLeadingZero_(record.telefon_waris) || "-"));
     lines.push("Hubungan Waris: " + (record.hubungan_waris || "-"));
   }
 
@@ -5480,7 +5502,7 @@ function buildTelegramStatusMessage_(title, record) {
     lines.push("Tarikh Pulang Ke Asrama: " + formatTelegramDate_(record.tarikh_balik));
     lines.push("Masa Dijangka Pulang Ke Asrama: " + formatTelegramTime_(record.masa_balik_dijangka));
     lines.push("Pulang ke asrama dijangka: " + formatTelegramExpectedReturn_(record));
-    lines.push("Telefon Waris: " + (record.telefon_waris || "-"));
+    lines.push("Telefon Waris: " + (restorePhoneLeadingZero_(record.telefon_waris) || "-"));
     lines.push("Hubungan Waris: " + (record.hubungan_waris || "-"));
   }
 
