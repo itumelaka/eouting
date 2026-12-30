@@ -9167,7 +9167,11 @@ function getLiLuarReport(payload) {
 // =====================================================================
 // eSLOT — HUKUMAN SLOT (19 Dis 2026)
 // App berasingan (eslot/) yang berkongsi GAS + spreadsheet eOuting.
-// HEP/Admin tetapkan pelatih bermasalah bertugas pada Sabtu/Ahad. Tugas setiap pelatih
+// v1.2.0 (30 Dis 2026): tarikh bebas (bukan Sabtu/Ahad sahaja) + jenis hukuman setiap tarikh:
+//   BERTUGAS (lapor diri + gambar, macam sebelum ini) atau SEKAT_OUTING (tiada tugas, outing disekat).
+//   Rekod lama tanpa jenis = BERTUGAS. Slot ganti = hari sama minggu berikutnya; sekat outing
+//   minggu slot asal ikut dipindah bersama slot ganti.
+// HEP/Admin tetapkan pelatih bermasalah bertugas. Tugas setiap pelatih
 // ditentukan oleh HEP (kolum tugas); kosong = bertugas di reban (rekod lama).
 // Pelatih (dalam eSlot, ganti gambar ke grup WhatsApp):
 //   1. Lapor diri — selfie + GPS. Reban: di Unit Biosekuriti. Tugas lain: di tempat tugas dalam kawasan ITU.
@@ -9186,8 +9190,10 @@ const HUKUMAN_HEADERS = [
   "masa_lapor", "selfie_lapor_id", "lokasi_lapor", "gps_lapor",
   "masa_bertugas", "selfie_bertugas_id", "lokasi_bertugas", "gps_bertugas",
   "masa_habis", "selfie_habis_id", "lokasi_habis", "gps_habis",
-  "diselesaikan_oleh", "masa_diselesaikan", "catatan", "updated_at", "tugas"
+  "diselesaikan_oleh", "masa_diselesaikan", "catatan", "updated_at", "tugas", "jenis"
 ];
+const HUKUMAN_JENIS = { bertugas: "BERTUGAS", sekat: "SEKAT_OUTING" };
+const HUKUMAN_PAPAR_HARI = 7; // pengumuman/ticker: hari ini + 6 hari
 const HUKUMAN_STATUS = {
   scheduled: "DIJADUALKAN",
   reported: "LAPOR_DIRI",
@@ -9211,7 +9217,7 @@ const HUKUMAN_TUGAS_MAX = 80;
 const HUKUMAN_KAWASAN_RADIUS_M = 1000;
 const HUKUMAN_ALLOWED_TYPES = ["KECEMASAN", "CUTI_SEMESTER"];
 const HUKUMAN_MAX_BATCH = 100;
-const HUKUMAN_MAX_DATES = 12;
+const HUKUMAN_MAX_DATES = 31;
 const HUKUMAN_OPEN_STATUSES = ["DIJADUALKAN", "LAPOR_DIRI", "BERTUGAS"];
 
 function getHukumanSheet_() {
@@ -9235,8 +9241,13 @@ function hukumanIsReban_(tugas) {
   return normalizeText_(hukumanTugas_(tugas)) === normalizeText_(HUKUMAN_TUGAS_REBAN);
 }
 
+function hukumanJenis_(value) {
+  return hukumanText_(value).toUpperCase() === HUKUMAN_JENIS.sekat ? HUKUMAN_JENIS.sekat : HUKUMAN_JENIS.bertugas;
+}
+
 function hukumanRecord_(row) {
   return {
+    jenis: hukumanJenis_(row.jenis),
     slot_id: hukumanText_(row.slot_id),
     kumpulan_id: hukumanText_(row.kumpulan_id),
     student_id: hukumanText_(row.student_id),
@@ -9273,7 +9284,7 @@ function hukumanRecord_(row) {
 
 // Untuk pengumuman (semua pengguna log masuk): tiada no. matrik / sebab / lokasi.
 function hukumanPublicRecord_(record) {
-  return { nama: record.nama, kelas: record.kelas, tarikh: record.tarikh, status: record.status, reban: record.reban, tugas: record.tugas };
+  return { nama: record.nama, kelas: record.kelas, tarikh: record.tarikh, status: record.status, reban: record.reban, tugas: record.tugas, jenis: record.jenis };
 }
 
 function hukumanToday_() {
@@ -9298,6 +9309,26 @@ function hukumanAddDays_(dateKey, days) {
 function hukumanWeekendKeys_(dateKey) {
   const saturday = hukumanDayOfWeek_(dateKey) === 0 ? hukumanAddDays_(dateKey, -1) : dateKey;
   return [saturday, hukumanAddDays_(saturday, 1)];
+}
+
+function hukumanDiffDays_(fromKey, toKey) {
+  return Math.round((new Date(toKey + "T12:00:00+08:00") - new Date(fromKey + "T12:00:00+08:00")) / 86400000);
+}
+
+// Tarikh outing disekat oleh satu rekod: BERTUGAS pada Sabtu/Ahad = seluruh hujung minggu (macam sebelum ini);
+// selain itu tarikh rekod sahaja.
+function hukumanBlockedKeys_(record) {
+  if (!record || !record.tarikh) return [];
+  const day = hukumanDayOfWeek_(record.tarikh);
+  if (record.jenis !== HUKUMAN_JENIS.sekat && (day === 0 || day === 6)) return hukumanWeekendKeys_(record.tarikh);
+  return [record.tarikh];
+}
+
+// Julat paparan pengumuman/ticker: hari ini hingga 6 hari ke depan.
+function hukumanPaparRange_(today) {
+  const keys = [];
+  for (let i = 0; i < HUKUMAN_PAPAR_HARI; i += 1) keys.push(hukumanAddDays_(today, i));
+  return keys;
 }
 
 // Hujung minggu semasa (jika hari ini Sabtu/Ahad) atau yang akan datang.
@@ -9351,19 +9382,16 @@ function requireHukumanAssigner_(payload) {
   return staff;
 }
 
-// Tarikh Sabtu/Ahad pertama selepas hujung minggu slot asal yang pelatih belum ada slot.
+// Slot ganti: hari yang sama minggu berikutnya (dan seterusnya) yang pelatih belum ada rekod.
 function hukumanNextFreeDate_(records, studentId, fromDate, today) {
   const key = normalizeText_(studentId);
   const taken = records.filter((r) => normalizeText_(r.student_id) === key && r.status !== HUKUMAN_STATUS.cancelled)
     .map((r) => r.tarikh);
-  let saturday = hukumanAddDays_(hukumanWeekendKeys_(fromDate)[0], 7);
-  while (saturday < today) saturday = hukumanAddDays_(saturday, 7);
+  let d = hukumanAddDays_(fromDate, 7);
+  while (d < today) d = hukumanAddDays_(d, 7);
   for (let i = 0; i < 52; i += 1) {
-    const sameDayFirst = hukumanDayOfWeek_(fromDate) === 0
-      ? [hukumanAddDays_(saturday, 1), saturday] : [saturday, hukumanAddDays_(saturday, 1)];
-    const free = sameDayFirst.find((d) => d >= today && taken.indexOf(d) === -1);
-    if (free) return free;
-    saturday = hukumanAddDays_(saturday, 7);
+    if (taken.indexOf(d) === -1) return d;
+    d = hukumanAddDays_(d, 7);
   }
   return "";
 }
@@ -9390,12 +9418,55 @@ function hukumanCreateGanti_(sheet, records, asal, by, timestamp, today) {
     masa_dikenakan: timestamp,
     ganti_untuk: asal.slot_id,
     tugas: hukumanTugas_(asal.tugas),
+    jenis: HUKUMAN_JENIS.bertugas,
     updated_at: timestamp
   };
   appendObjectRow_(sheet, HUKUMAN_HEADERS, record);
   const created = hukumanRecord_(record);
   records.push(created);
+  hukumanPindahSekat_(sheet, records, asal, created, by, timestamp, today);
   return created;
+}
+
+// Sekat outing (kumpulan sama, minggu sama Isnin-Ahad dengan slot asal) ikut dipindah ke minggu slot ganti.
+function hukumanPindahSekat_(sheet, records, asal, ganti, by, timestamp, today) {
+  const key = normalizeText_(asal.student_id);
+  const dow = (hukumanDayOfWeek_(asal.tarikh) + 6) % 7; // Isnin = 0
+  const isnin = hukumanAddDays_(asal.tarikh, -dow);
+  const ahad = hukumanAddDays_(isnin, 6);
+  const shift = Math.ceil(hukumanDiffDays_(asal.tarikh, ganti.tarikh) / 7) * 7;
+  if (shift <= 0) return [];
+  const moved = [];
+  records.filter((r) => normalizeText_(r.student_id) === key && r.jenis === HUKUMAN_JENIS.sekat &&
+      r.status !== HUKUMAN_STATUS.cancelled && r.kumpulan_id === asal.kumpulan_id && r.tarikh >= isnin && r.tarikh <= ahad)
+    .forEach((r) => {
+      const tarikh = hukumanAddDays_(r.tarikh, shift);
+      if (tarikh < today) return;
+      const ada = records.some((x) => normalizeText_(x.student_id) === key && x.tarikh === tarikh && x.status !== HUKUMAN_STATUS.cancelled);
+      if (ada) return;
+      const row = {
+        slot_id: hukumanSlotId_(asal.student_id, tarikh),
+        kumpulan_id: asal.kumpulan_id,
+        student_id: asal.student_id,
+        no_matrik: asal.no_matrik || "",
+        nama: asal.nama,
+        kelas: asal.kelas,
+        tarikh: tarikh,
+        sebab: "Sekat outing (ikut slot ganti " + formatSekatanDate_(ganti.tarikh) + "): " + String(asal.sebab || "").replace(/^Slot ganti \([^)]*\): /, "").slice(0, 200),
+        status: HUKUMAN_STATUS.scheduled,
+        dikenakan_oleh: by,
+        masa_dikenakan: timestamp,
+        ganti_untuk: asal.slot_id,
+        tugas: "-",
+        jenis: HUKUMAN_JENIS.sekat,
+        updated_at: timestamp
+      };
+      appendObjectRow_(sheet, HUKUMAN_HEADERS, row);
+      const rec = hukumanRecord_(row);
+      records.push(rec);
+      moved.push(rec);
+    });
+  return moved;
 }
 
 // Proses automatik: belum lapor selepas HUKUMAN_LAPOR_TAMAT = TIDAK_HADIR + slot ganti;
@@ -9423,6 +9494,16 @@ function hukumanAutoProses_() {
     rows.forEach((item) => {
       const r = item.record;
       if (!r.tarikh) return;
+      if (r.jenis === HUKUMAN_JENIS.sekat) {
+        // Tiada tugas: selepas tarikh berlalu, tanda SELESAI.
+        if (r.status === HUKUMAN_STATUS.scheduled && r.tarikh < today) {
+          updateRowByHeaders_(sheet, item.rowNumber, {
+            status: HUKUMAN_STATUS.done, diselesaikan_oleh: "Sistem (auto)", masa_diselesaikan: timestamp,
+            catatan: "Sekat outing tamat", updated_at: timestamp
+          });
+        }
+        return;
+      }
       const pastLapor = r.tarikh < today || (r.tarikh === today && hm >= HUKUMAN_LAPOR_TAMAT);
       const pastHabis = r.tarikh < today || (r.tarikh === today && hm >= HUKUMAN_HABIS_TAMAT);
       if (r.status === HUKUMAN_STATUS.scheduled && pastLapor) {
@@ -9494,22 +9575,31 @@ function assertNotHukumanSlot_(student, requestType, payload) {
   const key = normalizeText_(student.student_id);
   const hit = records
     .filter((r) => normalizeText_(r.student_id) === key && r.status !== HUKUMAN_STATUS.cancelled && r.tarikh)
-    .filter((r) => hukumanWeekendKeys_(r.tarikh).some((day) => day >= start && day <= end))
-    .sort((a, b) => a.tarikh.localeCompare(b.tarikh))[0];
+    .map((r) => ({ r: r, day: hukumanBlockedKeys_(r).filter((day) => day >= start && day <= end).sort()[0] }))
+    .filter((x) => x.day)
+    .sort((a, b) => a.day.localeCompare(b.day))[0];
   if (hit) {
-    throw new Error("Anda dikenakan hukuman slot (" + hit.tugas + ") pada " + formatSekatanDate_(hit.tarikh) +
-      ". Outing pada hujung minggu tersebut tidak dibenarkan (kecuali Kecemasan / Cuti Semester). Sila hubungi HEP.");
+    const jenis = hit.r.jenis === HUKUMAN_JENIS.sekat ? "sekatan outing" : "hukuman slot (" + hit.r.tugas + ")";
+    throw new Error("Anda dikenakan " + jenis + " pada " + formatSekatanDate_(hit.day) +
+      ". Outing pada tarikh tersebut tidak dibenarkan (kecuali Kecemasan / Cuti Semester). Sila hubungi HEP.");
   }
 }
 
 function hukumanStudentSummary_(records, studentId, today) {
   const key = normalizeText_(studentId);
-  const own = records.filter((r) => normalizeText_(r.student_id) === key && r.status !== HUKUMAN_STATUS.cancelled)
+  const mine = records.filter((r) => normalizeText_(r.student_id) === key && r.status !== HUKUMAN_STATUS.cancelled)
     .sort((a, b) => a.tarikh.localeCompare(b.tarikh));
+  const own = mine.filter((r) => r.jenis !== HUKUMAN_JENIS.sekat);
   const upcoming = own.filter((r) => r.tarikh >= today && HUKUMAN_OPEN_STATUSES.indexOf(r.status) !== -1);
+  const blocked = [];
+  mine.forEach((r) => hukumanBlockedKeys_(r).forEach((d) => { if (d >= today && blocked.indexOf(d) === -1) blocked.push(d); }));
+  blocked.sort();
+  // Serasi dengan eOuting lama: pasangan [Sabtu, Ahad] bagi tarikh hujung minggu yang disekat.
   const weekends = [];
-  own.filter((r) => r.tarikh && hukumanWeekendKeys_(r.tarikh)[1] >= today).forEach((r) => {
-    const saturday = hukumanWeekendKeys_(r.tarikh)[0];
+  blocked.forEach((d) => {
+    const day = hukumanDayOfWeek_(d);
+    if (day !== 0 && day !== 6) return;
+    const saturday = hukumanWeekendKeys_(d)[0];
     if (weekends.indexOf(saturday) === -1) weekends.push(saturday);
   });
   return {
@@ -9518,8 +9608,10 @@ function hukumanStudentSummary_(records, studentId, today) {
     tidak_hadir: own.filter((r) => r.status === HUKUMAN_STATUS.absent).length,
     tidak_lengkap: own.filter((r) => r.status === HUKUMAN_STATUS.incomplete).length,
     baki: upcoming.length,
-    sedang_hukuman: weekends.length > 0,
+    sekat_akan_datang: mine.filter((r) => r.jenis === HUKUMAN_JENIS.sekat && r.tarikh >= today).length,
+    sedang_hukuman: blocked.length > 0,
     slot_akan_datang: upcoming,
+    tarikh_disekat: blocked,
     hujung_minggu_disekat: weekends.sort().map((saturday) => [saturday, hukumanAddDays_(saturday, 1)])
   };
 }
@@ -9533,7 +9625,8 @@ function getHukumanSlotStatus(payload) {
   const summary = hukumanStudentSummary_(records, student.student_id, today);
   const own = records.filter((r) => normalizeText_(r.student_id) === normalizeText_(student.student_id))
     .sort((a, b) => b.tarikh.localeCompare(a.tarikh));
-  const slotHariIni = own.find((r) => r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled) || null;
+  const slotHariIni = own.find((r) => r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled &&
+    r.jenis !== HUKUMAN_JENIS.sekat) || null;
   return Object.assign(summary, {
     today: today,
     masa_kini: hukumanNowHm_(),
@@ -9604,7 +9697,7 @@ function hukumanStudentAction(payload) {
   return withScriptLock_(function () {
     const records = readHukumanRecords_();
     const slot = records.find((r) => normalizeText_(r.student_id) === normalizeText_(student.student_id) &&
-      r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled);
+      r.tarikh === today && r.status !== HUKUMAN_STATUS.cancelled && r.jenis !== HUKUMAN_JENIS.sekat);
     if (!slot) throw new Error("Tiada hukuman slot untuk anda hari ini.");
     const need = { LAPOR: HUKUMAN_STATUS.scheduled, BERTUGAS: HUKUMAN_STATUS.reported, HABIS: HUKUMAN_STATUS.working }[stage];
     if (slot.status !== need) {
@@ -9679,6 +9772,7 @@ function getHukumanDashboard(payload) {
       tidak_hadir: summary.tidak_hadir,
       tidak_lengkap: summary.tidak_lengkap,
       baki: summary.baki,
+      sekat_akan_datang: summary.sekat_akan_datang,
       sedang_hukuman: summary.sedang_hukuman
     };
   }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
@@ -9688,6 +9782,7 @@ function getHukumanDashboard(payload) {
     today: today,
     masa_kini: hukumanNowHm_(),
     hujung_minggu: hukumanCurrentWeekend_(today),
+    julat_papar: hukumanPaparRange_(today),
     waktu: { lapor_mula: HUKUMAN_LAPOR_MULA, lapor_tamat: HUKUMAN_LAPOR_TAMAT, habis_tamat: HUKUMAN_HABIS_TAMAT },
     staf: { role: staff.role, name: staff.name, boleh_tetapkan: staff.canAssign },
     slots: slots,
@@ -9695,7 +9790,8 @@ function getHukumanDashboard(payload) {
   };
 }
 
-// HEP/Admin: tetapkan slot (ramai pelatih x beberapa tarikh Sabtu/Ahad).
+// HEP/Admin: tetapkan slot (ramai pelatih x beberapa tarikh). jenis_tarikh { tarikh: BERTUGAS | SEKAT_OUTING };
+// tanpa_sekat / tanpa_bertugas [student_id] = pelatih yang tidak dikenakan tarikh jenis tersebut.
 function createHukumanSlot(payload) {
   const staff = requireHukumanAssigner_(payload);
   let ids = payload && payload.student_ids;
@@ -9710,14 +9806,22 @@ function createHukumanSlot(payload) {
   if (typeof dates === "string") dates = dates.split(",");
   dates = (Array.isArray(dates) ? dates : []).map(normalizeDateKey_).filter(Boolean);
   dates = dates.filter((d, index) => dates.indexOf(d) === index).sort();
-  if (!dates.length) throw new Error("Pilih sekurang-kurangnya satu tarikh Sabtu / Ahad.");
+  if (!dates.length) throw new Error("Pilih sekurang-kurangnya satu tarikh.");
   if (dates.length > HUKUMAN_MAX_DATES) throw new Error("Maksimum " + HUKUMAN_MAX_DATES + " tarikh sekali gus.");
   const today = hukumanToday_();
   dates.forEach((d) => {
-    const day = hukumanDayOfWeek_(d);
-    if (day !== 0 && day !== 6) throw new Error("Tarikh " + formatSekatanDate_(d) + " bukan Sabtu atau Ahad.");
     if (d < today) throw new Error("Tarikh " + formatSekatanDate_(d) + " sudah berlalu.");
   });
+  const jenisInput = payload && payload.jenis_tarikh && typeof payload.jenis_tarikh === "object" ? payload.jenis_tarikh : {};
+  const jenisTarikh = {};
+  Object.keys(jenisInput).forEach((k) => { const d = normalizeDateKey_(k); if (d) jenisTarikh[d] = hukumanJenis_(jenisInput[k]); });
+  const jenisOf = (d) => jenisTarikh[d] || HUKUMAN_JENIS.bertugas;
+  let tanpaSekat = payload && payload.tanpa_sekat;
+  if (typeof tanpaSekat === "string") { try { tanpaSekat = JSON.parse(tanpaSekat); } catch (e) { tanpaSekat = tanpaSekat.split(","); } }
+  tanpaSekat = (Array.isArray(tanpaSekat) ? tanpaSekat : []).map((id) => normalizeText_(id));
+  let tanpaBertugas = payload && payload.tanpa_bertugas;
+  if (typeof tanpaBertugas === "string") { try { tanpaBertugas = JSON.parse(tanpaBertugas); } catch (e) { tanpaBertugas = tanpaBertugas.split(","); } }
+  tanpaBertugas = (Array.isArray(tanpaBertugas) ? tanpaBertugas : []).map((id) => normalizeText_(id));
   const sebab = String(payload.sebab || "").trim().slice(0, 300);
   if (sebab.length < 3) throw new Error("Sebab hukuman wajib diisi.");
   // Tugas utama untuk semua; tugas_pelatih { student_id: tugas } mengatasi untuk pelatih tertentu.
@@ -9743,6 +9847,9 @@ function createHukumanSlot(payload) {
         return;
       }
       dates.forEach((d) => {
+        const jenis = jenisOf(d);
+        if (jenis === HUKUMAN_JENIS.sekat && tanpaSekat.indexOf(normalizeText_(id)) !== -1) return;
+        if (jenis === HUKUMAN_JENIS.bertugas && tanpaBertugas.indexOf(normalizeText_(id)) !== -1) return;
         const dup = records.some((r) => normalizeText_(r.student_id) === normalizeText_(id) && r.tarikh === d &&
           r.status !== HUKUMAN_STATUS.cancelled);
         if (dup) {
@@ -9758,7 +9865,8 @@ function createHukumanSlot(payload) {
           kelas: hukumanText_(student.kelas),
           tarikh: d,
           sebab: sebab,
-          tugas: tugasPelatih["id:" + normalizeText_(id)] || tugasUtama,
+          tugas: jenis === HUKUMAN_JENIS.sekat ? "-" : (tugasPelatih["id:" + normalizeText_(id)] || tugasUtama),
+          jenis: jenis,
           status: HUKUMAN_STATUS.scheduled,
           dikenakan_oleh: staff.role + ": " + staff.name,
           masa_dikenakan: timestamp,
@@ -9770,7 +9878,7 @@ function createHukumanSlot(payload) {
       });
     });
     appendAuditLog("HUKUMAN_SLOT_TETAP", "", staff.role, staff.name,
-      JSON.stringify({ kumpulan_id: kumpulanId, pelatih: ids.length, tarikh: dates, dicipta: created.length }),
+      JSON.stringify({ kumpulan_id: kumpulanId, pelatih: ids.length, tarikh: dates, jenis_tarikh: jenisTarikh, tanpa_sekat: tanpaSekat, tanpa_bertugas: tanpaBertugas, dicipta: created.length }),
       "HUKUMAN_SLOT", kumpulanId);
     return { ok: true, kumpulan_id: kumpulanId, created: created, skipped: skipped };
   }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
@@ -9778,13 +9886,17 @@ function createHukumanSlot(payload) {
   if (result.created.length) {
     const names = [];
     result.created.forEach((r) => {
-      const label = r.nama + " (" + r.kelas + ") — " + r.tugas;
+      const label = r.nama + " (" + r.kelas + ")" + (r.jenis === HUKUMAN_JENIS.sekat ? "" : " — " + r.tugas);
       if (names.indexOf(label) === -1) names.push(label);
     });
+    const tBertugas = dates.filter((d) => jenisOf(d) !== HUKUMAN_JENIS.sekat);
+    const tSekat = dates.filter((d) => jenisOf(d) === HUKUMAN_JENIS.sekat);
     try {
-      sendTelegramMessage_(["📋 eSLOT — HUKUMAN SLOT DITETAPKAN", "",
-        "Tarikh: " + dates.map(formatSekatanDate_).join(", "),
-        "Oleh: " + safeTelegramCaptionValue_(staff.role + " " + staff.name), ""]
+      sendTelegramMessage_(["📋 eSLOT — HUKUMAN SLOT DITETAPKAN", ""]
+        .concat(tBertugas.length ? ["Slot bertugas: " + tBertugas.map(formatSekatanDate_).join(", ")] : [])
+        .concat(tSekat.length ? ["Sekat outing: " + tSekat.map(formatSekatanDate_).join(", ")] : [])
+        .concat([
+        "Oleh: " + safeTelegramCaptionValue_(staff.role + " " + staff.name), ""])
         .concat(names.map((n, i) => (i + 1) + ". " + safeTelegramCaptionValue_(n))).join("\n"));
     } catch (error) { /* best-effort */ }
   }
@@ -9811,6 +9923,9 @@ function updateHukumanSlot(payload) {
     let ganti = null;
     const sheet = found.sheet;
     const allRecords = () => getRowsAsObjects_(sheet).map((row) => Object.assign(hukumanRecord_(row), { no_matrik: hukumanText_(row.no_matrik) }));
+    if (r.jenis === HUKUMAN_JENIS.sekat && tindakan !== "BATAL") {
+      throw new Error("Rekod sekat outing hanya boleh dibatalkan.");
+    }
     if (tindakan === "SELESAI") {
       if (r.tarikh > today) throw new Error("Slot belum bermula.");
       if ([HUKUMAN_STATUS.scheduled, HUKUMAN_STATUS.reported, HUKUMAN_STATUS.working, HUKUMAN_STATUS.incomplete, HUKUMAN_STATUS.absent].indexOf(r.status) === -1) {
@@ -9882,20 +9997,20 @@ function getHukumanPengumuman(payload) {
   else validateHukumanStaff_(payload);
   hukumanAutoProsesSafe_();
   const today = hukumanToday_();
-  const weekend = hukumanCurrentWeekend_(today);
+  const weekend = hukumanPaparRange_(today);
   const list = readHukumanRecords_()
     .filter((r) => weekend.indexOf(r.tarikh) !== -1 && r.status !== HUKUMAN_STATUS.cancelled)
     .sort((a, b) => a.tarikh.localeCompare(b.tarikh) || a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama))
     .map(hukumanPublicRecord_);
-  return { today: today, hujung_minggu: weekend,
+  return { today: today, hujung_minggu: [weekend[0], weekend[weekend.length - 1]], julat_papar: weekend,
     waktu: { lapor_mula: HUKUMAN_LAPOR_MULA, lapor_tamat: HUKUMAN_LAPOR_TAMAT, habis_tamat: HUKUMAN_HABIS_TAMAT },
     senarai: list };
 }
 
-// Awam (doGet): teks bergerak di skrin depan eSlot — nama & kelas pelatih slot hujung minggu ini sahaja.
+// Awam (doGet): teks bergerak di skrin depan eSlot — nama & kelas pelatih yang dihukum hari ini hingga 6 hari ke depan.
 function getHukumanTicker() {
   const today = hukumanToday_();
-  const weekend = hukumanCurrentWeekend_(today);
+  const weekend = hukumanPaparRange_(today);
   let records = [];
   try { records = readHukumanRecords_(); } catch (error) { records = []; }
   const seen = {};
@@ -9908,6 +10023,6 @@ function getHukumanTicker() {
       seen[key] = true;
       return true;
     })
-    .map((r) => ({ nama: r.nama, kelas: r.kelas, tarikh: r.tarikh }));
-  return { today: today, hujung_minggu: weekend, senarai: senarai };
+    .map((r) => ({ nama: r.nama, kelas: r.kelas, tarikh: r.tarikh, jenis: r.jenis }));
+  return { today: today, hujung_minggu: [weekend[0], weekend[weekend.length - 1]], julat_papar: weekend, senarai: senarai };
 }
