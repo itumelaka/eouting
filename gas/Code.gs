@@ -9884,11 +9884,16 @@ function createHukumanSlot(payload) {
   }, "Permintaan sedang diproses. Sila cuba sebentar lagi.");
 
   if (result.created.length) {
+    // Satu baris setiap pelatih: "Nama (kelas) — tugas + sekat outing".
     const names = [];
+    const byStu = {};
     result.created.forEach((r) => {
-      const label = r.nama + " (" + r.kelas + ")" + (r.jenis === HUKUMAN_JENIS.sekat ? "" : " — " + r.tugas);
-      if (names.indexOf(label) === -1) names.push(label);
+      const k = normalizeText_(r.student_id);
+      if (!byStu[k]) { byStu[k] = { nama: r.nama + " (" + r.kelas + ")", parts: [] }; names.push(k); }
+      const part = r.jenis === HUKUMAN_JENIS.sekat ? "sekat outing" : r.tugas;
+      if (byStu[k].parts.indexOf(part) === -1) byStu[k].parts.push(part);
     });
+    names.forEach((k, i) => { names[i] = byStu[k].nama + " — " + byStu[k].parts.join(" + "); });
     const tBertugas = dates.filter((d) => jenisOf(d) !== HUKUMAN_JENIS.sekat);
     const tSekat = dates.filter((d) => jenisOf(d) === HUKUMAN_JENIS.sekat);
     try {
