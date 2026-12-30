@@ -96,9 +96,11 @@
     const s = session();
     const data = state.data;
     const active = Boolean(s && s.role === "student" && data && data.sedang_hukuman);
-    const weekends = active ? (data.hujung_minggu_disekat || []) : [];
     const today = todayKey();
-    const soon = weekends.some((w) => daysBetween(today, w[0]) <= 7 && w[1] >= today);
+    // v1.2.0 eSlot: tarikh_disekat (tarikh bebas). Serasi dengan GAS lama: hujung_minggu_disekat [[Sabtu, Ahad]].
+    const blocked = active ? (data.tarikh_disekat || [].concat(...(data.hujung_minggu_disekat || []))).filter((d) => d >= today) : [];
+    // Pilihan jenis outing hanya dikunci pada hari yang disekat; tarikh lain disemak oleh server ikut tarikh permohonan.
+    const soon = blocked.indexOf(today) !== -1;
 
     const nameEl = document.getElementById("loggedStudentName");
     if (nameEl) {
@@ -125,10 +127,10 @@
     if (banner) {
       banner.hidden = !active;
       banner.innerHTML = active ? `
-        <h3>⚠️ Anda dikenakan Hukuman Slot</h3>
-        <p>Outing <strong>tidak dibenarkan</strong> pada hujung minggu berikut:</p>
-        <p><strong>${weekends.map((w) => `${esc(fmtDate(w[0]))} (Sabtu) – ${esc(fmtDate(w[1]))} (Ahad)`).join("<br>")}</strong></p>
-        <p>Baki slot: <strong>${Number(data.baki || 0)}</strong>. Kecemasan dan Cuti Semester masih boleh dimohon.</p>
+        <h3>⚠️ Anda dikenakan Hukuman</h3>
+        <p>Outing <strong>tidak dibenarkan</strong> pada tarikh berikut:</p>
+        <p><strong>${blocked.map((d) => esc(fmtDay(d))).join("<br>")}</strong></p>
+        <p>Baki slot bertugas: <strong>${Number(data.baki || 0)}</strong>. Kecemasan dan Cuti Semester masih boleh dimohon.</p>
         <p>Lapor diri melalui eSlot pada hari slot. Tugas dan tempat lapor dipaparkan dalam eSlot.</p>
         <a href="${ESLOT_URL}" target="_blank" rel="noopener">Buka eSlot →</a>` : "";
     }
@@ -200,8 +202,8 @@
     box.id = id;
     box.className = "hslot-ticker";
     box.hidden = true;
-    box.setAttribute("aria-label", "Pengumuman hukuman slot minggu ini");
-    box.innerHTML = `<strong class="hslot-ticker-label">🐔 SLOT MINGGU INI</strong><div class="hslot-ticker-viewport"><div class="hslot-ticker-track"></div></div>`;
+    box.setAttribute("aria-label", "Pengumuman hukuman 7 hari ini");
+    box.innerHTML = `<strong class="hslot-ticker-label">🐔 HUKUMAN 7 HARI</strong><div class="hslot-ticker-viewport"><div class="hslot-ticker-track"></div></div>`;
     if (before) anchor.parentNode.insertBefore(box, anchor);
     else anchor.parentNode.insertBefore(box, anchor.nextSibling);
     return box;
@@ -224,11 +226,11 @@
       data = null;
     }
     const list = (data && data.senarai) || [];
-    const wk = (data && data.hujung_minggu) || [];
+    const wk = (data && data.julat_papar && data.julat_papar.length) ? data.julat_papar : ((data && data.hujung_minggu) || []);
     const html = list.length ? wk.map((d) => {
       const rows = list.filter((r) => r.tarikh === d);
-      return rows.length ? `<b>${esc(fmtDay(d))}:</b> ${rows.map((r) => `${esc(r.nama)} (${esc(r.kelas)})`).join(", ")}` : "";
-    }).filter(Boolean).concat(["Pelatih di atas tidak dibenarkan outing pada hujung minggu tersebut"]).join('<span class="sep">•</span>') : "";
+      return rows.length ? `<b>${esc(fmtDay(d))}:</b> ${rows.map((r) => `${esc(r.nama)} (${esc(r.kelas)})${r.jenis === "SEKAT_OUTING" ? " 🚫" : ""}`).join(", ")}` : "";
+    }).filter(Boolean).concat(["Pelatih di atas tidak dibenarkan outing pada tarikh tersebut (🚫 = sekat outing)"]).join('<span class="sep">•</span>') : "";
     boxes.forEach((box) => {
       box.hidden = !list.length;
       const track = box.querySelector(".hslot-ticker-track");
